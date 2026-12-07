@@ -302,7 +302,7 @@ env.CrypticArmAutoExec = ArmAutoExec -- يستخدمه توغل التشغيل �
 local State, Body = {}, {}
 local BufferedBytes = 0
 
-local RETRY_DELAYS = { 0.3, 0.8 }
+local RETRY_DELAYS = { 0.5, 1.2, 2.5, 4, 6 }
 local WorkerLimit  = WORKER_MAX   -- الحد الحالي للتحميلات المتوازية (ينقص لو فيه فشل، ويرجع يزيد لو استقر)
 local NetFails     = 0
 local Streak       = 0
@@ -352,7 +352,7 @@ end
 local Pump -- يتعرّف تحت
 
 local function DownloadInner(path, attempts)
-    local body, missing
+    local body, missingCount = nil, 0
     for attempt = 1, attempts do
         local b, _, isMissing = HttpFetch(RAW_BASE .. path .. "?v=" .. SESSION_V)
         if b then
@@ -360,17 +360,19 @@ local function DownloadInner(path, attempts)
             break
         end
         if isMissing then
-            missing = true
-            break
+            -- 404 يتأكد مرتين (أحياناً GitHub يعطي 404 مؤقت)
+            missingCount = missingCount + 1
+            if missingCount >= 2 then break end
+            Wait(0.8)
+        else
+            -- فشل شبكة: كل 3 فشلات ننزّل التحميل المتوازي للنصف (لين يوصل 1 = واحد واحد)
+            NetFails = NetFails + 1
+            Streak   = 0
+            if NetFails % 3 == 0 and WorkerLimit > 1 then
+                WorkerLimit = math.max(1, math.floor(WorkerLimit / 2))
+            end
+            if attempt < attempts then Wait(RETRY_DELAYS[attempt] or 6) end
         end
-
-        -- فشل شبكة: كل 3 فشلات ننزّل التحميل المتوازي للنصف (لين يوصل 1 = واحد واحد)
-        NetFails = NetFails + 1
-        Streak   = 0
-        if NetFails % 3 == 0 and WorkerLimit > 1 then
-            WorkerLimit = math.max(1, math.floor(WorkerLimit / 2))
-        end
-        if attempt < attempts then Wait(RETRY_DELAYS[attempt] or 1) end
     end
 
     if body then
@@ -385,7 +387,7 @@ local function DownloadInner(path, attempts)
             WorkerLimit = WorkerLimit + 1
         end
     else
-        State[path] = missing and "missing" or "failed"
+        State[path] = (missingCount >= 2) and "missing" or "failed"
     end
 end
 
@@ -418,7 +420,7 @@ local function GetSource(path)
     end
 
     if State[path] == nil or State[path] == "failed" or State[path] == "used" then
-        Download(path, 2)
+        Download(path, 3)
         if State[path] == "ready" then return Body[path] end
     end
     return nil
@@ -456,7 +458,7 @@ Pump = function()
                     -- ضغط عكسي فعلي: لا يبدأ عامل تنزيلًا جديدًا عند تجاوز حد الذاكرة.
                     -- GetSource يستطيع تحميل الملف المطلوب مباشرة، لذلك لا يتوقف البناء بانتظار العامل.
                     while BufferedBytes > MAX_BUFFER do Wait(0.08) end
-                    if State[path] == nil then Download(path, 3) end
+                    if State[path] == nil then Download(path, 4) end
                     Queued[path .. "#active"] = nil
                 end
             end)
@@ -502,6 +504,7 @@ end
 
 -- يجيب الملف ويشغّله ويرجع نتيجته. أخطاء التحميل والترجمة والتشغيل كل واحد منفصل.
 local Importing, ImportDone, ImportResult = {}, {}, {}
+local ImportFailReason = {}
 local function Import(path)
     if ImportDone[path] then return ImportResult[path] end
     if Importing[path] then
@@ -526,6 +529,7 @@ local function Import(path)
 
     local src = GetSource(path)
     if not src then
+        ImportFailReason[path] = (State[path] == "missing") and "missing" or "download"
         warn("Cryptic Hub: could not download - " .. path)
         return Finish(nil, false)
     end
@@ -536,6 +540,7 @@ local function Import(path)
     State[path] = "used"
 
     if not LoadFn then
+        ImportFailReason[path] = "nocompiler"
         warn("Cryptic Hub: this executor cannot compile downloaded Lua modules")
         Notify("This executor does not support dynamic Lua loading")
         return Finish(nil, false)
@@ -544,17 +549,43 @@ local function Import(path)
     local okCompile, chunk, compileError = pcall(LoadFn, src)
     src = nil
     if not okCompile or type(chunk) ~= "function" then
+        ImportFailReason[path] = "compile"
         warn("Cryptic Hub: compile error - " .. path .. " - " .. tostring(okCompile and compileError or chunk))
         return Finish(nil, false)
     end
 
     local okRun, result = pcall(chunk)
     if not okRun then
+        ImportFailReason[path] = "runtime"
         warn("Cryptic Hub: runtime error - " .. path .. " - " .. tostring(result))
         return Finish(nil, false)
     end
     return Finish(result, true)
 end
+
+-- للملفات الحساسة (Core, index, ماب, عناصر): يعيد التنزيل + الترجمة لو فشل.
+-- ما يعيد لو الفشل وقت التشغيل (runtime) أو الملف غير موجود، عشان ما ينفّذ الكود مرتين.
+local function ImportRetry(path, tries, onFail)
+    tries = tries or 4
+    for i = 1, tries do
+        ImportFailReason[path] = nil
+        local result = Import(path)
+        if ImportDone[path] then return result end
+
+        local reason = ImportFailReason[path]
+        if reason == "runtime" or reason == "missing" or reason == "nocompiler" then return nil end
+        if i == tries then break end
+
+        if i == 1 and onFail then pcall(onFail) end
+        if State[path] ~= "loading" then
+            State[path] = nil   -- يسمح بإعادة التنزيل
+            Body[path] = nil
+        end
+        Wait(i * 1.5 + math.random())
+    end
+    return nil
+end
+
 -- يفرّغ الملفات اللي انحملت ولا انطلبت (غير العناصر) بعد ما ينتهي البناء
 local function ReleaseUnused()
     for p, st in pairs(State) do
@@ -577,9 +608,10 @@ end
 
 -- عناصر الواجهة: تنحمل مرة وحدة وتنحفظ (الدالة نفسها، مو النص).
 -- لو موديولين طلبوا نفس العنصر بنفس اللحظة، الثاني ينتظر الأول بدل ما نحمّله مرتين.
-local ElementCache, ElementLoading = {}, {}
+local ElementCache, ElementLoading, ElementFailed = {}, {}, {}
 local function LoadElement(elementName)
     if ElementCache[elementName] then return ElementCache[elementName] end
+    if ElementFailed[elementName] then return nil end
 
     if ElementLoading[elementName] then
         local t0 = Clock()
@@ -588,13 +620,14 @@ local function LoadElement(elementName)
     end
 
     ElementLoading[elementName] = true
-    local ok, func = pcall(Import, "UI/Elements/" .. elementName .. ".lua")
+    local ok, func = pcall(ImportRetry, "UI/Elements/" .. elementName .. ".lua", 3)
     ElementLoading[elementName] = nil
 
     if ok and func then
         ElementCache[elementName] = func
         return func
     end
+    ElementFailed[elementName] = true
     warn("Cryptic Hub: Failed to load element - " .. elementName)
     return nil
 end
@@ -606,12 +639,13 @@ end
 Prefetch({ "i18n.lua", "Maps/index.lua", "Modules/Core/physics_guard.lua" })
 
 do
-    local registry = Import("Maps/index.lua")
-    if type(registry) == "table" then
-        Cryptic.GameIds = registry.GameIds or {}
-    else
-        Cryptic.GameIds = {}
+    -- أحياناً GameId يكون 0 بالبداية
+    if game.GameId == 0 then
+        local t0 = Clock()
+        while game.GameId == 0 and Clock() - t0 < 5 do Wait(0.2) end
     end
+    local registry = ImportRetry("Maps/index.lua", 4)
+    Cryptic.GameIds = (type(registry) == "table" and registry.GameIds) or {}
 end
 
 -- i18n يتحمل ويتاح عالمياً قبل أي شي. فشله (مثلاً بدون readfile) ما يوقف السكربت
@@ -668,8 +702,11 @@ local function InjectMapTab()
     local mapFilePath = GetMapPath()
     if not mapFilePath then return end
 
-    local mapData = Import(mapFilePath)
-    if type(mapData) ~= "table" then return end
+    local mapData = ImportRetry(mapFilePath, 4)
+    if type(mapData) ~= "table" then
+        -- التاب يظل يطلع حتى لو فشل التحميل، مع زر إعادة محاولة
+        mapData = { Name = "Map", _failed = true }
+    end
 
     local id = "map_current"
     Cryptic.Structure[id] = { _isMapTab = true, _mapData = mapData }
@@ -889,6 +926,24 @@ end
 -- 9) بناء كل تاب
 -- ============================================================
 local function BuildMapTab(tab, mapData, UI)
+    if mapData._failed then
+        pcall(function() tab:AddLabel("⚠️ فشل تحميل سكربتات الماب (النت ضعيف)") end)
+        pcall(function()
+            tab:AddButton("🔄 إعادة المحاولة", function()
+                local path = GetMapPath()
+                if not path then return end
+                ImportDone[path] = nil
+                local data = ImportRetry(path, 3)
+                if type(data) == "table" then
+                    BuildMapTab(tab, data, UI)
+                else
+                    Notify("فشل التحميل، تأكد من النت")
+                end
+            end)
+        end)
+        return
+    end
+
     if type(mapData.Render) == "function" then
         RunGuarded(mapData.Render, tab, UI, "map render", false)
     else
@@ -982,7 +1037,9 @@ local function StartCrypticHub()
     end
     InjectMapTab()
 
-    local UI = Import("UI/Core.lua")
+    local UI = ImportRetry("UI/Core.lua", 5, function()
+        Notify("النت ضعيف، جاري إعادة المحاولة...")
+    end)
     if not UI then
         Notify("Failed to load UI - check your internet and try again")
         env.CrypticHub_Booting = false
