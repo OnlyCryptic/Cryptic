@@ -23,5 +23,6 @@ return {
         [10774552072] = "Maps/djn_mm2",
         [7436755782]  = "Maps/gag",
         [383310974]   = "Maps/adopt_me",
+        [10776692342] = "Maps/SnipeForAnimals",
     },
 }
