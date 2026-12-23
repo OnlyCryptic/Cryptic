@@ -1063,6 +1063,9 @@ local function StartCrypticHub()
     env.CrypticHub_UIStarted = true
     env.CrypticHub_Booting = false
 
+    -- download the picker now, so the first tap opens it at once
+    task.spawn(function() pcall(Import, "UI/LanguagePicker.lua") end)
+
     env.CrypticOpenLangPicker = function()
         local Picker = Import("UI/LanguagePicker.lua")
         if Picker and i18n then
