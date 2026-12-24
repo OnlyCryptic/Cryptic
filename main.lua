@@ -734,12 +734,12 @@ end
 local TAB_ELEMENTS = {
     "Button", "Toggle", "LockedToggle", "ExclusiveToggle", "TimedToggle", "Input", "LargeInput",
     "SpeedControl", "Dropdown", "PlayerSelector", "AddAutoOffToggle", "ProfileCard",
-    "Line", "Label", "Paragraph", "Folder", "Versions", "HotkeyToggle"
+    "Line", "Label", "Paragraph", "Folder", "Versions", "HotkeyToggle", "MapToggle"
 }
 
 local OPEN_ELEMENTS = {
     "Button", "Toggle", "LockedToggle", "ExclusiveToggle", "TimedToggle", "Input", "LargeInput",
-    "SpeedControl", "Dropdown", "PlayerSelector", "ProfileCard", "Label", "Paragraph", "Folder", "Line"
+    "SpeedControl", "Dropdown", "PlayerSelector", "ProfileCard", "Label", "Paragraph", "Folder", "Line", "MapToggle"
 }
 
 -- يجمع كل الملفات اللي راح نحتاجها بترتيب الأولوية: واجهة، عناصر، ثم موديولات التابات
