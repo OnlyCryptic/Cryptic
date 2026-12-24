@@ -46,6 +46,10 @@ M.Order = { "en", "ar", "ru", "pt", "es", "fr", "id", "fil", "tr", "hi", "de", "
 local Translations = {
     -- ───────────── ENGLISH ─────────────
     en = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "Fast Attack",
+        ["blox.walk_water"] = "Walk on Water",
+
         -- Generic
         ["common.yes"]            = "Yes",
         ["common.no"]             = "No",
@@ -579,6 +583,10 @@ local Translations = {
 
     -- ───────────── ARABIC ─────────────
     ar = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "فاست اتاك",
+        ["blox.walk_water"] = "مشي على الماء",
+
         ["common.yes"]            = "نعم",
         ["common.no"]             = "لا",
         ["common.cancel"]         = "إلغاء",
@@ -1104,6 +1112,10 @@ local Translations = {
 
     -- ───────────── RUSSIAN ─────────────
     ru = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "Быстрая атака",
+        ["blox.walk_water"] = "Ходьба по воде",
+
         ["common.yes"]            = "Да",
         ["common.no"]             = "Нет",
         ["common.cancel"]         = "Отмена",
@@ -1629,6 +1641,10 @@ local Translations = {
 
     -- ───────────── PORTUGUESE (BR) ─────────────
     pt = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "Ataque Rápido",
+        ["blox.walk_water"] = "Andar na Água",
+
         ["common.yes"]            = "Sim",
         ["common.no"]             = "Não",
         ["common.cancel"]         = "Cancelar",
@@ -2154,6 +2170,10 @@ local Translations = {
 
     -- ───────────── SPANISH ─────────────
     es = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "Ataque Rápido",
+        ["blox.walk_water"] = "Caminar sobre el Agua",
+
         -- Comunes
         ["common.yes"]            = "Sí",
         ["common.no"]             = "No",
@@ -2698,6 +2718,10 @@ local Translations = {
 
     -- ───────────── FRENCH ─────────────
     fr = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "Attaque Rapide",
+        ["blox.walk_water"] = "Marcher sur l'Eau",
+
         -- Communs
         ["common.yes"]            = "Oui",
         ["common.no"]             = "Non",
@@ -3242,6 +3266,10 @@ local Translations = {
 
     -- ───────────── INDONESIAN ─────────────
     id = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "Serangan Cepat",
+        ["blox.walk_water"] = "Jalan di Atas Air",
+
         -- Umum
         ["common.yes"]            = "Ya",
         ["common.no"]             = "Tidak",
@@ -3786,6 +3814,10 @@ local Translations = {
 
     -- ───────────── TURKISH ─────────────
     tr = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "Hızlı Saldırı",
+        ["blox.walk_water"] = "Su Üstünde Yürüme",
+
         -- Genel
         ["common.yes"]            = "Evet",
         ["common.no"]             = "Hayır",
@@ -4330,6 +4362,10 @@ local Translations = {
 
     -- ───────────── HINDI ─────────────
     hi = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "तेज़ हमला",
+        ["blox.walk_water"] = "पानी पर चलें",
+
         ["common.yes"]            = "हाँ",
         ["common.no"]             = "नहीं",
         ["common.cancel"]         = "रद्द करें",
@@ -4841,6 +4877,10 @@ local Translations = {
 
     -- ───────────── GERMAN ─────────────
     de = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "Schnellangriff",
+        ["blox.walk_water"] = "Übers Wasser Laufen",
+
         ["common.yes"]            = "Ja",
         ["common.no"]             = "Nein",
         ["common.cancel"]         = "Abbrechen",
@@ -5352,6 +5392,10 @@ local Translations = {
 
     -- ───────────── UKRAINIAN ─────────────
     uk = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "Швидка атака",
+        ["blox.walk_water"] = "Ходьба по воді",
+
         ["common.yes"]            = "Так",
         ["common.no"]             = "Ні",
         ["common.cancel"]         = "Скасувати",
@@ -5863,6 +5907,10 @@ local Translations = {
 
     -- ───────────── ITALIAN ─────────────
     it = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "Attacco Rapido",
+        ["blox.walk_water"] = "Cammina sull'Acqua",
+
         ["common.yes"]            = "Sì",
         ["common.no"]             = "No",
         ["common.cancel"]         = "Annulla",
@@ -6374,6 +6422,10 @@ local Translations = {
 
     -- ───────────── VIETNAMESE ─────────────
     vi = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "Đánh Nhanh",
+        ["blox.walk_water"] = "Đi Trên Nước",
+
         -- Generic
         ["common.yes"]            = "Có",
         ["common.no"]             = "Không",
@@ -6907,6 +6959,10 @@ local Translations = {
 
     -- ───────────── THAI ─────────────
     th = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "โจมตีเร็ว",
+        ["blox.walk_water"] = "เดินบนน้ำ",
+
         -- Generic
         ["common.yes"]            = "ใช่",
         ["common.no"]             = "ไม่",
@@ -7440,6 +7496,10 @@ local Translations = {
 
     -- ───────────── CHINESE (Simplified) ─────────────
     zh = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "快速攻击",
+        ["blox.walk_water"] = "水上行走",
+
         -- Generic
         ["common.yes"]            = "是",
         ["common.no"]             = "否",
@@ -7973,6 +8033,10 @@ local Translations = {
 
     -- ───────────── KOREAN ─────────────
     ko = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "빠른 공격",
+        ["blox.walk_water"] = "물 위 걷기",
+
         -- Generic
         ["common.yes"]            = "예",
         ["common.no"]             = "아니오",
@@ -8506,6 +8570,10 @@ local Translations = {
 
     -- ───────────── FILIPINO (Tagalog) ─────────────
     fil = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "Mabilis na Atake",
+        ["blox.walk_water"] = "Maglakad sa Tubig",
+
         ["common.yes"]            = "Oo",
         ["common.no"]             = "Hindi",
         ["common.cancel"]         = "Kanselahin",
@@ -9030,6 +9098,10 @@ local Translations = {
 
     -- ───────────── JAPANESE (日本語) ─────────────
     ja = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "高速攻撃",
+        ["blox.walk_water"] = "水上歩行",
+
         ["common.yes"]            = "はい",
         ["common.no"]             = "いいえ",
         ["common.cancel"]         = "キャンセル",
@@ -9554,6 +9626,10 @@ local Translations = {
 
     -- ───────────── POLISH ─────────────
     pl = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "Szybki Atak",
+        ["blox.walk_water"] = "Chodzenie po Wodzie",
+
         ["common.yes"]            = "Tak",
         ["common.no"]             = "Nie",
         ["common.cancel"]         = "Anuluj",
@@ -10051,6 +10127,10 @@ local Translations = {
 
     -- ───────────── TRADITIONAL CHINESE ─────────────
     tw = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "快速攻擊",
+        ["blox.walk_water"] = "水上行走",
+
         ["common.yes"]            = "是",
         ["common.no"]             = "否",
         ["common.cancel"]         = "取消",
@@ -10548,6 +10628,10 @@ local Translations = {
 
     -- ───────────── DUTCH ─────────────
     nl = {
+        -- Blox Fruits
+        ["blox.fast_attack"] = "Snelle Aanval",
+        ["blox.walk_water"] = "Over Water Lopen",
+
         ["common.yes"]            = "Ja",
         ["common.no"]             = "Nee",
         ["common.cancel"]         = "Annuleren",
