@@ -1,580 +1,1211 @@
--- [[ Cryptic Hub - Building System V4: one toggle that opens a floating window ]]
+local HttpService      = game:GetService("HttpService")
+local Players          = game:GetService("Players")
+local TeleportService  = game:GetService("TeleportService")
+local StarterGui       = game:GetService("StarterGui")
+local UserInputService = game:GetService("UserInputService")
+local lp               = Players.LocalPlayer
 
-return function(Tab, UI)
-    local Players    = game:GetService("Players")
-    local RunService = game:GetService("RunService")
-    local UIS        = game:GetService("UserInputService")
-    local lp = Players.LocalPlayer
-    local getgenv = getgenv or function() return _G end
-    local i18n = getgenv().CrypticI18n
+local function IsFn(f) return type(f) == "function" end
 
-    -- ───────── الترجمات الجديدة (الباقي من مفاتيح الهب other.build.*) ─────────
-    local KEYS = { "blocks","buildings","lock","confirm","house","villa","castle","tower","pagoda","bridge","cabin","fountain","tip","dtip","count","grid" }
-    local L = {
-        en="Blocks|Buildings|Lock|Sure?|House|Modern villa|Castle|Watchtower|Pagoda|Bridge|Log cabin|Fountain|Aim with the camera, then press Place|Tap your part to remove it|Placed|Grid step",
-        ar="مكعبات|مباني|تثبيت|متأكد؟|بيت|فيلا حديثة|قلعة|برج مراقبة|معبد ياباني|جسر|كوخ خشبي|نافورة|وجّه الكاميرا ثم اضغط وضع|المس القطعة لهدمها|الموضوعة|خطوة الشبكة",
-        ru="Блоки|Здания|Фиксация|Точно?|Дом|Вилла|Замок|Вышка|Пагода|Мост|Хижина|Фонтан|Наведите камеру и нажмите «Поставить»|Коснитесь своей детали|Размещено|Шаг сетки",
-        pt="Blocos|Construções|Travar|Certeza?|Casa|Vila moderna|Castelo|Torre|Pagode|Ponte|Cabana|Fonte|Aponte a câmera e coloque|Toque na sua peça para remover|Colocados|Passo da grade",
-        es="Bloques|Edificios|Fijar|¿Seguro?|Casa|Villa moderna|Castillo|Atalaya|Pagoda|Puente|Cabaña|Fuente|Apunta con la cámara y coloca|Toca tu pieza para quitarla|Colocados|Paso de rejilla",
-        fr="Blocs|Bâtiments|Bloquer|Sûr ?|Maison|Villa moderne|Château|Tour de guet|Pagode|Pont|Cabane|Fontaine|Visez avec la caméra puis placez|Touchez votre pièce pour l'enlever|Placés|Pas de grille",
-        id="Balok|Bangunan|Kunci|Yakin?|Rumah|Vila modern|Kastil|Menara|Pagoda|Jembatan|Pondok|Air mancur|Arahkan kamera lalu pasang|Ketuk bagianmu untuk menghapus|Terpasang|Langkah grid",
-        tr="Bloklar|Yapılar|Sabitle|Emin misin?|Ev|Modern villa|Kale|Gözetleme kulesi|Pagoda|Köprü|Kulübe|Çeşme|Kamerayla nişan al, sonra yerleştir|Kaldırmak için parçana dokun|Yerleştirilen|Izgara adımı",
-        hi="ब्लॉक|इमारतें|लॉक|पक्का?|घर|आधुनिक विला|किला|निगरानी टावर|पगोडा|पुल|लकड़ी की झोपड़ी|फव्वारा|कैमरा घुमाएँ, फिर रखें|हटाने के लिए अपना हिस्सा छुएँ|रखे गए|ग्रिड स्टेप",
-        de="Blöcke|Gebäude|Fixieren|Sicher?|Haus|Moderne Villa|Burg|Wachturm|Pagode|Brücke|Blockhütte|Brunnen|Mit der Kamera zielen, dann setzen|Eigenes Teil antippen zum Entfernen|Platziert|Rasterschritt",
-        uk="Блоки|Будівлі|Зафіксувати|Точно?|Будинок|Вілла|Замок|Вежа|Пагода|Міст|Хатина|Фонтан|Наведіть камеру й поставте|Торкніться своєї деталі|Розміщено|Крок сітки",
-        it="Blocchi|Edifici|Blocca|Sicuro?|Casa|Villa moderna|Castello|Torre|Pagoda|Ponte|Baita|Fontana|Punta la camera e piazza|Tocca un tuo pezzo per rimuoverlo|Piazzati|Passo griglia",
-        vi="Khối|Công trình|Khóa|Chắc chứ?|Nhà|Biệt thự|Lâu đài|Tháp canh|Chùa|Cầu|Nhà gỗ|Đài phun nước|Hướng camera rồi đặt|Chạm vào khối của bạn để xóa|Đã đặt|Bước lưới",
-        th="บล็อก|อาคาร|ล็อก|แน่ใจ?|บ้าน|วิลล่า|ปราสาท|หอสังเกตการณ์|เจดีย์|สะพาน|กระท่อมไม้|น้ำพุ|หันกล้องแล้วกดวาง|แตะชิ้นของคุณเพื่อลบ|วางแล้ว|ระยะกริด",
-        zh="方块|建筑|锁定|确定？|房屋|现代别墅|城堡|瞭望塔|宝塔|桥|木屋|喷泉|用镜头瞄准后放置|点击自己的方块拆除|已放置|网格步长",
-        ko="블록|건물|고정|확실해요?|집|현대식 빌라|성|망루|탑|다리|통나무집|분수|카메라로 조준 후 설치|내 블록을 눌러 제거|설치됨|격자 간격",
-        fil="Mga bloke|Mga gusali|I-lock|Sigurado?|Bahay|Modernong villa|Kastilyo|Tore|Pagoda|Tulay|Kubo|Fountain|Itutok ang camera saka ilagay|I-tap ang iyong piyesa para alisin|Nailagay|Hakbang ng grid",
-        ja="ブロック|建物|固定|本当に？|家|モダンな別荘|城|見張り塔|五重塔|橋|ログハウス|噴水|カメラで狙って設置|自分のパーツをタップして削除|設置数|グリッド幅",
-        pl="Bloki|Budowle|Zablokuj|Na pewno?|Dom|Nowoczesna willa|Zamek|Wieża|Pagoda|Most|Chata|Fontanna|Wyceluj kamerą i postaw|Dotknij swojej części, by usunąć|Postawione|Skok siatki",
-        tw="方塊|建築|鎖定|確定？|房屋|現代別墅|城堡|瞭望塔|寶塔|橋|木屋|噴泉|用鏡頭瞄準後放置|點擊自己的方塊拆除|已放置|網格步長",
-        nl="Blokken|Gebouwen|Vastzetten|Zeker?|Huis|Moderne villa|Kasteel|Uitkijktoren|Pagode|Brug|Blokhut|Fontein|Richt met de camera en plaats|Tik op je onderdeel om te slopen|Geplaatst|Rasterstap",
-    }
-    local EN = {}
-    do local n = 0 for s in (L.en .. "|"):gmatch("([^|]*)|") do n = n + 1 EN[KEYS[n]] = s end end
-    if i18n and i18n.Register then
-        for lang, line in pairs(L) do
-            local e, n = {}, 0
-            for s in (line .. "|"):gmatch("([^|]*)|") do n = n + 1 e["build4." .. KEYS[n]] = s end
-            pcall(i18n.Register, lang, e)
+-- قراءة آمنة للمتغيرات العالمية.
+local function Probe(fn)
+    local ok, value = pcall(fn)
+    if ok then return value end
+    return nil
+end
+
+-- طبقة توافق صغيرة: لا نفترض وجود task أو os.clock في كل بيئة.
+local TaskLib = Probe(function() return task end)
+local Clock = (type(os) == "table" and IsFn(os.clock)) and os.clock or function()
+    return (IsFn(tick) and tick()) or 0
+end
+local function Now()
+    return (IsFn(tick) and tick()) or Clock()
+end
+local function Wait(seconds)
+    seconds = seconds or 0
+    if type(TaskLib) == "table" and IsFn(TaskLib.wait) then
+        local ok, result = pcall(TaskLib.wait, seconds)
+        if ok then return result end
+    end
+    if seconds > 0 then
+        local started = Clock()
+        while Clock() - started < seconds do
+            if IsFn(wait) then pcall(wait) else break end
+        end
+    elseif IsFn(wait) then
+        pcall(wait)
+    end
+end
+local function Spawn(fn)
+    if type(TaskLib) == "table" and IsFn(TaskLib.spawn) then
+        local ok, thread = pcall(TaskLib.spawn, fn)
+        if ok then return thread end
+    end
+    if type(coroutine) == "table" and IsFn(coroutine.wrap) then
+        local ok = pcall(function() coroutine.wrap(fn)() end)
+        if ok then return true end
+    end
+    return nil
+end
+local function Delay(seconds, fn)
+    if type(TaskLib) == "table" and IsFn(TaskLib.delay) then
+        local ok, result = pcall(TaskLib.delay, seconds, fn)
+        if ok then return result end
+    end
+    return nil
+end
+
+-- getgenv اختياري: لو مو موجود نستخدم _G، ونعرّفه للموديولات اللي تناديه
+if not IsFn(Probe(function() return getgenv end)) then
+    pcall(function() getgenv = function() return _G end end)
+end
+local env = Probe(function() return getgenv() end)
+if type(env) ~= "table" then env = _G end
+
+-- قدرات المشغّل (كلها اختيارية)
+local QueueFns, QueueSeen = {}, {}
+local function AddQueue(fn)
+    if IsFn(fn) and not QueueSeen[fn] then
+        QueueSeen[fn] = true
+        table.insert(QueueFns, fn)
+    end
+end
+AddQueue(Probe(function() return queue_on_teleport end))
+AddQueue(Probe(function() return syn and syn.queue_on_teleport end))
+AddQueue(Probe(function() return fluxus and fluxus.queue_on_teleport end))
+local QueueFn = QueueFns[1]
+
+-- احتفظ بكل مزود request منفصلًا؛ فشل واحد لا يمنع تجربة المزود التالي.
+local RequestFns, RequestSeen = {}, {}
+local function AddRequest(fn)
+    if IsFn(fn) and not RequestSeen[fn] then
+        RequestSeen[fn] = true
+        table.insert(RequestFns, fn)
+    end
+end
+AddRequest(Probe(function() return syn and syn.request end))
+AddRequest(Probe(function() return http and http.request end))
+AddRequest(Probe(function() return http_request end))
+AddRequest(Probe(function() return request end))
+AddRequest(Probe(function() return fluxus and fluxus.request end))
+local RequestFn = RequestFns[1]
+
+local Caps = {
+    readfile  = IsFn(Probe(function() return readfile end)),
+    writefile = IsFn(Probe(function() return writefile end)),
+    queue     = IsFn(QueueFn),
+    request   = #RequestFns > 0,
+    httpget   = true,
+    loadstring = false,
+}
+pcall(function() env.CrypticCaps = Caps end)
+
+-- لا نعتمد على وجود الدالة فقط: نختبر الترجمة فعليًا قبل تحميل أي ملف.
+local LoadFn
+local function TestCompiler(candidate)
+    if not IsFn(candidate) then return nil end
+    local ok, compiled = pcall(candidate, "return true")
+    if not ok or not IsFn(compiled) then return nil end
+    local ran, value = pcall(compiled)
+    if not ran or value ~= true then return nil end
+    return candidate
+end
+LoadFn = TestCompiler(Probe(function() return loadstring end))
+if not LoadFn then LoadFn = TestCompiler(Probe(function() return load end)) end
+Caps.loadstring = LoadFn ~= nil
+
+local function Notify(text)
+    pcall(function()
+        StarterGui:SetCore("SendNotification", {
+            Title = "Cryptic Hub", Text = text, Duration = 5,
+        })
+    end)
+end
+
+-- ============================================================
+-- 2) حماية التشغيل المزدوج
+-- ============================================================
+-- أي تشغيل ثاني بنفس الجلسة يوصل خلال هالمدة (ثواني) يعتبر تشغيل تلقائي مكرر
+-- (من زر إعادة دخول، تبديل سيرفر، تغيير لغة، التشغيل التلقائي...) ونتجاهله بصمت.
+local DUP_WINDOW = 20
+local now = Now()
+
+-- وقت آخر تشغيل تلقائي (يكتبه الكود اللي بالطابور). ما نمسحه بعد القراءة،
+-- عشان كل النسخ المكررة تشوفه
+local launchAt   = env.CrypticAutoLaunchAt
+local autoLaunch = type(launchAt) == "number" and (now - launchAt) < DUP_WINDOW
+
+-- نفس الجلسة = نفس كائن اللاعب (lp). بعد أي نقل أو إعادة دخول يتغير lp.
+local sameSession = env.CrypticHub_Loaded == true and env.CrypticHub_Player == lp
+
+-- الجلسة بدأت قبل ثواني بس؟ إذاً هذا تشغيل مكرر (تلقائي) مو يدوي
+local startAt     = env.CrypticHub_StartAt
+local justStarted = sameSession and type(startAt) == "number" and (now - startAt) < DUP_WINDOW
+
+if sameSession and (autoLaunch or justStarted) then return end
+
+-- تشغيل يدوي ثاني بنفس الجلسة: نسأل المستخدم في آخر الملف (بعد ما تتحمل الترجمة)
+local RerunRequested = sameSession
+
+-- نحجز الجلسة فوراً (قبل أي انتظار) عشان النسخة الثانية تلقاها محجوزة
+if not sameSession then
+    env.CrypticHub_Loaded  = true
+    env.CrypticHub_Player  = lp
+    env.CrypticHub_StartAt = now
+    env.CrypticHub_Booting = true
+end
+
+-- ============================================================
+-- 3) الإعدادات
+-- ============================================================
+local Cryptic = {
+    Config = {
+        UserName = "OnlyCryptic", RepoName = "Cryptic", Branch = "gm",
+        Discord = "https://discord.gg/QSvQJs7BdP"
+    },
+    -- ملاحظة: سجل الماب (GameIds بالـ Universe ID) موجود في
+    -- Cryptic/Maps/index.lua لإبقاء هذا الملف نظيف.
+}
+
+local RAW_BASE = string.format(
+    "https://raw.githubusercontent.com/%s/%s/%s/",
+    Cryptic.Config.UserName, Cryptic.Config.RepoName, Cryptic.Config.Branch
+)
+
+-- يضبط نفسه تلقائياً حسب الجهاز: جوال (لمس بدون كيبورد) أو كمبيوتر
+local IS_MOBILE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+
+local SESSION_V           = tostring(Now())              -- نفس الرقم لكل طلبات هالتشغيل
+local WORKER_MAX          = IS_MOBILE and 4 or 8          -- أقصى تحميلات متوازية (تنقص تلقائياً لو النت ضعيف)
+local BASE_BUDGET         = IS_MOBILE and 0.006 or 0.010  -- وقت عمل (ثواني) قبل ما نعطي اللعبة فريم (يقل لو الجهاز بطيء)
+local MODULE_TIMEOUT      = 6                              -- بعدها نكمل على الموديول اللي بعده (الموديول يظل شغال)
+local MODULE_HARD_TIMEOUT = 45                             -- حد تشخيصي فقط؛ لا نلغي الموديولات تلقائياً
+local MAX_BUFFER          = (IS_MOBILE and 12 or 40) * 1024 * 1024 -- أقصى حجم ملفات محملة ومنتظرة التشغيل
+
+-- مشغّل بدون identifyexecutor غالباً قديم/بسيط: نبدأ بتحميل متوازي أقل
+if not IsFn(Probe(function() return identifyexecutor end)) then
+    WORKER_MAX = math.min(WORKER_MAX, 3)
+end
+
+-- وضع آمن يدوي: getgenv().CrypticSafeMode = true قبل تشغيل السكربت
+if env.CrypticSafeMode then
+    WORKER_MAX  = 1
+    BASE_BUDGET = 0.003
+end
+
+-- ============================================================
+-- 4) التشغيل التلقائي بعد النقل / إعادة الدخول
+-- ============================================================
+local AUTOEXEC_FILE = "CrypticAutoExec.json"
+
+-- كود يتحط بطابور النقل. conditional = true يعني: يشتغل بس لو التوغل لسا مفعّل
+local function BuildLoader(conditional)
+    local url = RAW_BASE .. "main.lua"
+    local check = ""
+    if conditional then
+        check = string.format([[
+    local on = false
+    pcall(function()
+        on = game:GetService("HttpService"):JSONDecode(readfile(%q)).enabled == true
+    end)
+    if not on then return end
+]], AUTOEXEC_FILE)
+    end
+
+    return string.format([[
+local function safeWait(t)
+    local ok = pcall(function()
+        if task and task.wait then task.wait(t) else wait(t) end
+    end)
+    return ok
+end
+pcall(function()
+    local loadedOk, loaded = pcall(function() return game:IsLoaded() end)
+    if loadedOk and not loaded then pcall(function() game.Loaded:Wait() end) end
+    safeWait(2)
+%s    local genv = _G
+    pcall(function() if getgenv then genv = getgenv() end end)
+    if type(genv) ~= "table" then genv = _G end
+    genv.CrypticAutoLaunchAt = (tick and tick()) or os.clock()
+    local url = %q .. "?v=" .. tostring((tick and tick()) or os.clock())
+    local src
+    pcall(function() src = game:HttpGet(url) end)
+    if type(src) ~= "string" or src == "" then
+        local providers = {}
+        pcall(function() if syn and syn.request then table.insert(providers, syn.request) end end)
+        pcall(function() if http and http.request then table.insert(providers, http.request) end end)
+        pcall(function() if http_request then table.insert(providers, http_request) end end)
+        pcall(function() if request then table.insert(providers, request) end end)
+        for _, req in ipairs(providers) do
+            local ok, res = pcall(req, {Url = url, Method = "GET"})
+            if ok and type(res) == "table" and type(res.Body) == "string" and res.Body ~= "" then
+                local code = tonumber(res.StatusCode)
+                if not code or (code >= 200 and code < 300) then src = res.Body break end
+            end
         end
     end
-    local function T(k) return (i18n and i18n.T and i18n.T(k)) or k end
-    local function W(k) local v = T("build4." .. k) return v ~= "build4." .. k and v or EN[k] end
-    local function H(k) return T("other.build." .. k) end
-
-    -- ───────── الحالة ─────────
-    if getgenv().CrypticBuildCleanup then pcall(getgenv().CrypticBuildCleanup) end
-    local folderName = "CrypticBuild_" .. lp.UserId
-    local cfg = { shape = "Part", color = Color3.fromRGB(163,162,165), mat = Enum.Material.SmoothPlastic,
-        x = 4, y = 4, z = 4, grid = 2, rot = 0, kind = nil, lock = false, lockCF = nil, demolish = false }
-    local history, conns = {}, {}
-    local gui, ghost, countLbl, refreshBar
-    local function track(c) conns[#conns + 1] = c return c end
-    local function folder()
-        local f = workspace:FindFirstChild(folderName)
-        if not f then f = Instance.new("Folder") f.Name = folderName f.Parent = workspace end
-        return f
-    end
-
-    -- ───────── مصنع القطع ─────────
-    local function mk(parent, class, size, cf, color, mat, alpha)
-        local p = Instance.new(class)
-        p.Anchored = true p.Size = size p.CFrame = cf
-        p.Color = color p.Material = mat or Enum.Material.SmoothPlastic
-        p.Transparency = alpha or 0
-        p.TopSurface = Enum.SurfaceType.Smooth p.BottomSurface = Enum.SurfaceType.Smooth
-        p.Parent = parent
-        return p
-    end
-
-    -- ───────── المباني الجاهزة (y = أسفل القطعة، الواجهة على -Z) ─────────
-    local C = Color3.fromRGB
-    local M = Enum.Material
-    local WHITE, DARK, STONE, WOOD, BROWN, RED = C(240,240,236), C(45,48,56), C(150,150,155), C(170,120,75), C(105,65,40), C(170,45,45)
-    local GLASS, GREEN, WATER, GOLD, SAND = C(150,210,255), C(70,140,70), C(60,170,230), C(240,195,70), C(215,200,165)
-
-    local function kit(model)
-        local function b(x, y, z, sx, sy, sz, col, mat, a, class, yaw)
-            return mk(model, class or "Part", Vector3.new(sx, sy, sz), CFrame.new(x, y + sy/2, z) * CFrame.Angles(0, math.rad(yaw or 0), 0), col, mat, a)
+    if type(src) ~= "string" or src == "" then return end
+    local compilers = {}
+    pcall(function() if type(loadstring) == "function" then table.insert(compilers, loadstring) end end)
+    pcall(function() if type(load) == "function" then table.insert(compilers, load) end end)
+    for _, compiler in ipairs(compilers) do
+        local testOk, testChunk = pcall(compiler, "return true")
+        if testOk and type(testChunk) == "function" then
+            local ran, value = pcall(testChunk)
+            if ran and value == true then
+                local ok, chunk = pcall(compiler, src)
+                if ok and type(chunk) == "function" then pcall(chunk); break end
+            end
         end
-        -- غرفة مجوفة بباب أمامي ونوافذ
-        local function room(y, w, d, h, col, mat, door)
-            local hw, hd = w/2 - 0.5, d/2 - 0.5
-            if door then
-                local side = (w - 5) / 2
-                b(-(2.5 + side/2), y, -hd, side, h, 1, col, mat) b(2.5 + side/2, y, -hd, side, h, 1, col, mat)
-                b(0, y + 7, -hd, 5, h - 7, 1, col, mat)
+    end
+end)
+]], check, url)
+end
+-- اختياري: لو المشغّل ما يدعم queue_on_teleport نرجع false ونكمل عادي
+local function QueueOnTeleport(code)
+    for _, provider in ipairs(QueueFns) do
+        local ok, result = pcall(provider, code)
+        if ok and result ~= false then return true end
+    end
+    return false
+end
+
+-- اختياري: بدون readfile التشغيل التلقائي يعتبر مطفي
+local function AutoExecEnabled()
+    if not Caps.readfile then return false end
+    local read = Probe(function() return readfile end)
+    if not IsFn(read) then return false end
+    local ok, data = pcall(function()
+        return HttpService:JSONDecode(read(AUTOEXEC_FILE))
+    end)
+    return ok and type(data) == "table" and data.enabled == true
+end
+
+-- يجهّز التشغيل التلقائي مرة وحدة لكل جلسة (الطابور يشتغل بس على أول نقل،
+-- فكل ما يشتغل السكربت نجهّزه من جديد). يرجع false لو غير مدعوم.
+local function ArmAutoExec()
+    if env.CrypticAutoExecArmed == lp then return true end
+    if QueueOnTeleport(BuildLoader(true)) then
+        env.CrypticAutoExecArmed = lp
+        return true
+    end
+    return false
+end
+env.CrypticArmAutoExec = ArmAutoExec -- يستخدمه توغل التشغيل التلقائي
+
+-- ============================================================
+-- 5) محرك التحميل
+-- ============================================================
+-- حالة كل ملف: nil (ما انطلب) | "loading" | "ready" (نصه بـ Body)
+--              | "used" (انشغل ونصه انحذف) | "failed" | "missing" (404)
+local State, Body = {}, {}
+local BufferedBytes = 0
+
+local RETRY_DELAYS = { 0.5, 1.2, 2.5, 4, 6 }
+local WorkerLimit  = WORKER_MAX   -- الحد الحالي للتحميلات المتوازية (ينقص لو فيه فشل، ويرجع يزيد لو استقر)
+local NetFails     = 0
+local Streak       = 0
+
+-- طلب HTTP واحد. يرجع: body | nil, سبب الفشل, هل الملف غير موجود (404)
+local function HttpFetch(url)
+    local errors = {}
+
+    if Caps.httpget then
+        local ok, result = pcall(function() return game:HttpGet(url) end)
+        if ok and type(result) == "string" and result ~= "" then
+            if result == "404: Not Found" then return nil, "404", true end
+            return result
+        end
+        local message = tostring(result)
+        table.insert(errors, "HttpGet: " .. message)
+        if not ok and (message:lower():find("not a valid member", 1, true)
+            or message:lower():find("unknown member", 1, true)
+            or message:lower():find("httpget", 1, true) and message:lower():find("nil", 1, true)) then
+            Caps.httpget = false
+        end
+        if message:find("404", 1, true) then return nil, message, true end
+    end
+
+    for index, provider in ipairs(RequestFns) do
+        local ok, response = pcall(provider, {Url = url, Method = "GET"})
+        if ok and type(response) == "table" then
+            local code = tonumber(response.StatusCode or response.Status or response.status_code)
+            local body = response.Body or response.body
+            if code == 404 then return nil, "404", true end
+            if type(body) == "string" and body ~= "" then
+                if not code or (code >= 200 and code < 300) then
+                    if body == "404: Not Found" then return nil, "404", true end
+                    return body
+                end
+                table.insert(errors, "request[" .. index .. "]: HTTP " .. tostring(code))
             else
-                b(0, y, -hd, w, h, 1, col, mat)
+                table.insert(errors, "request[" .. index .. "]: empty/invalid body")
             end
-            b(0, y, hd, w, h, 1, col, mat)
-            b(-hw, y, 0, 1, h, d - 2, col, mat) b(hw, y, 0, 1, h, d - 2, col, mat)
-            for _, s in ipairs({ -1, 1 }) do
-                b(s * (hw + 0.1), y + 3, 0, 1, 4, 5, GLASS, M.Glass, 0.4)
-                b(s * w * 0.3, y + 3, hd + 0.1, 4, 4, 1, GLASS, M.Glass, 0.4)
-            end
+        else
+            table.insert(errors, "request[" .. index .. "]: " .. tostring(response))
         end
-        -- سقف مائل من وتدين
-        local function gable(y, w, d, h, col, mat)
-            b(0, y, -d/4, w, h, d/2, col, mat, 0, "WedgePart")
-            b(0, y, d/4, w, h, d/2, col, mat, 0, "WedgePart", 180)
-        end
-        local function tree(x, z)
-            b(x, 0, z, 1.5, 6, 1.5, BROWN, M.Wood)
-            for i = 0, 2 do b(x, 5 + i * 1.8, z, 7 - i * 2, 2, 7 - i * 2, GREEN, M.Grass) end
-        end
-        return b, room, gable, tree
     end
 
-    local BUILDS = {
-        { key = "house", make = function(m)
-            local b, room, gable, tree = kit(m)
-            b(0,0,0, 24,1,20, SAND, M.Cobblestone)
-            room(1, 20, 16, 11, WHITE, M.SmoothPlastic, true)
-            gable(12, 23, 19, 7, RED, M.Brick)
-            b(6,14,3, 2.5,7,2.5, STONE, M.Brick)
-            b(0,1,-9, 8,0.4,2, WOOD, M.WoodPlanks)
-            tree(-15, -4) tree(15, 5)
-        end },
-        { key = "villa", make = function(m)
-            local b, room, _, tree = kit(m)
-            b(0,0,0, 40,1,28, C(205,205,200), M.Concrete)
-            room(1, 24, 18, 10, WHITE, M.SmoothPlastic, true)
-            b(0,11,0, 27,1,21, DARK, M.Concrete)
-            b(-4,12,0, 14,8,14, WHITE)
-            b(-4,13,-7.1, 11,6,0.4, GLASS, M.Glass, 0.4)
-            b(-4,20,0, 17,1,17, DARK, M.Concrete)
-            for i = 0, 4 do b(4 + i * 2.1, 12, -10, 0.4, 3, 0.4, DARK, M.Metal) end
-            b(8,15,-10, 9,0.4,0.4, DARK, M.Metal)
-            b(16,1,0, 6,0.6,16, WATER, M.Glass, 0.3)
-            tree(-17, -9) tree(-17, 9)
-        end },
-        { key = "castle", make = function(m)
-            local b = kit(m)
-            b(0,0,0, 44,1,44, STONE, M.Cobblestone)
-            for _, s in ipairs({ -1, 1 }) do
-                b(s*18,1,0, 2,14,32, STONE, M.Brick)
-                b(s*12,1,-18, 12,14,2, STONE, M.Brick)
-                for i = -12, 12, 6 do b(s*18,15,i, 2,2,3, STONE, M.Brick) end
-                for _, t in ipairs({ -1, 1 }) do
-                    b(s*18,1,t*18, 8,22,8, STONE, M.Brick)
-                    b(s*18,23,t*18, 10,1,10, DARK, M.Slate)
-                    for i = 0, 3 do b(s*18,24+i*2,t*18, 8-i*2,2,8-i*2, RED, M.Slate) end
+    return nil, (#errors > 0 and table.concat(errors, " | ") or "no supported HTTP provider")
+end
+local Pump -- يتعرّف تحت
+
+local function DownloadInner(path, attempts)
+    local body, missingCount = nil, 0
+    for attempt = 1, attempts do
+        local b, _, isMissing = HttpFetch(RAW_BASE .. path .. "?v=" .. SESSION_V)
+        if b then
+            body = b
+            break
+        end
+        if isMissing then
+            -- 404 يتأكد مرتين (أحياناً GitHub يعطي 404 مؤقت)
+            missingCount = missingCount + 1
+            if missingCount >= 2 then break end
+            Wait(0.8)
+        else
+            -- فشل شبكة: كل 3 فشلات ننزّل التحميل المتوازي للنصف (لين يوصل 1 = واحد واحد)
+            NetFails = NetFails + 1
+            Streak   = 0
+            if NetFails % 3 == 0 and WorkerLimit > 1 then
+                WorkerLimit = math.max(1, math.floor(WorkerLimit / 2))
+            end
+            if attempt < attempts then Wait(RETRY_DELAYS[attempt] or 6) end
+        end
+    end
+
+    if body then
+        Body[path] = body
+        BufferedBytes = BufferedBytes + #body
+        State[path] = "ready"
+
+        -- استقرار: كل 20 نجاح متتالي نزيد عامل واحد (لين الحد الأقصى)
+        Streak = Streak + 1
+        if Streak >= 20 and WorkerLimit < WORKER_MAX then
+            Streak = 0
+            WorkerLimit = WorkerLimit + 1
+        end
+    else
+        State[path] = (missingCount >= 2) and "missing" or "failed"
+    end
+end
+
+-- يحمّل ملف ويضمن إن حالته ما تظل "loading" مهما صار
+local function Download(path, attempts)
+    State[path] = "loading"
+    local ok, err = pcall(DownloadInner, path, attempts)
+    if not ok then
+        warn("Cryptic Hub: download error - " .. path .. " - " .. tostring(err))
+    end
+    if State[path] == "loading" then State[path] = "failed" end
+end
+
+-- يجيب نص ملف (من الجاهز لو موجود). لو أحد ثاني يحمّله الحين ننتظره بدل ما نكرر الطلب
+local function GetSource(path)
+    local state = State[path]
+    if state == "ready" then return Body[path] end
+    if state == "missing" then return nil end
+
+    if state == "loading" then
+        local started = Clock()
+        while State[path] == "loading" and Clock() - started < 40 do Wait(0.05) end
+        -- لا نمسح حالة loading؛ العامل الأصلي قد يكون ما زال يعمل.
+        if State[path] == "loading" then
+            warn("Cryptic Hub: still waiting for download - " .. path)
+            return nil
+        end
+        if State[path] == "ready" then return Body[path] end
+        if State[path] == "missing" then return nil end
+    end
+
+    if State[path] == nil or State[path] == "failed" or State[path] == "used" then
+        Download(path, 3)
+        if State[path] == "ready" then return Body[path] end
+    end
+    return nil
+end
+-- طابور تحميل مشترك + عمّال بالخلفية (عددهم يتبع WorkerLimit)
+local Queue, QHead, Active = {}, 1, 0
+local Queued = {}
+local Pumping = false
+
+local function PopQueue()
+    while QHead <= #Queue do
+        local path = Queue[QHead]
+        QHead = QHead + 1
+        if path then Queued[path] = nil end
+        if path and State[path] == nil then
+            Queued[path .. "#active"] = true
+            return path
+        end
+    end
+    return nil
+end
+
+Pump = function()
+    if Pumping then return end
+    Pumping = true
+    while Active < WorkerLimit and QHead <= #Queue do
+        Active = Active + 1
+        local thread = Spawn(function()
+            local ok, err = pcall(function()
+                while true do
+                    if Active > WorkerLimit then break end
+                    local path = PopQueue()
+                    if not path then break end
+
+                    -- ضغط عكسي فعلي: لا يبدأ عامل تنزيلًا جديدًا عند تجاوز حد الذاكرة.
+                    -- GetSource يستطيع تحميل الملف المطلوب مباشرة، لذلك لا يتوقف البناء بانتظار العامل.
+                    while BufferedBytes > MAX_BUFFER do Wait(0.08) end
+                    if State[path] == nil then Download(path, 4) end
+                    Queued[path .. "#active"] = nil
                 end
-            end
-            b(0,1,18, 28,14,2, STONE, M.Brick)
-            b(0,11,-18, 12,4,2, STONE, M.Brick)
-            for i = -12, 12, 6 do b(i,15,-18, 3,2,2, STONE, M.Brick) b(i,15,18, 3,2,2, STONE, M.Brick) end
-            b(-7,1,-19.2, 2,11,0.6, BROWN, M.Wood) b(7,1,-19.2, 2,11,0.6, BROWN, M.Wood)
-        end },
-        { key = "tower", make = function(m)
-            local b = kit(m)
-            b(0,0,0, 14,1,14, STONE, M.Cobblestone)
-            for _, x in ipairs({ -5, 5 }) do for _, z in ipairs({ -5, 5 }) do
-                b(x,1,z, 1.4,26,1.4, BROWN, M.Wood)
-                b(x,29,z, 0.8,7,0.8, BROWN, M.Wood)
-            end end
-            mk(m, "TrussPart", Vector3.new(2,28,2), CFrame.new(0, 15, -7.2), WOOD, M.Wood)
-            b(0,27,0, 14,1,14, WOOD, M.WoodPlanks)
-            b(0,28,6.6, 14,3,0.6, WOOD, M.Wood) b(-6.6,28,0, 0.6,3,13, WOOD, M.Wood) b(6.6,28,0, 0.6,3,13, WOOD, M.Wood)
-            for i = 0, 3 do b(0,36+i*1.5,0, 16-i*4,1.5,16-i*4, RED, M.Slate) end
-        end },
-        { key = "pagoda", make = function(m)
-            local b = kit(m)
-            b(0,0,0, 26,2,26, STONE, M.Cobblestone)
-            local y = 2
-            for i = 0, 2 do
-                local w = 18 - i * 4
-                b(0,y,0, w-4,8,w-4, WHITE)
-                for _, x in ipairs({ -1, 1 }) do for _, z in ipairs({ -1, 1 }) do
-                    b(x*(w/2-1.5),y,z*(w/2-1.5), 1.2,8,1.2, RED, M.Wood)
-                end end
-                b(0,y+1,-(w/2-2)-0.1, 3,5,0.3, BROWN, M.Wood)
-                b(0,y+8,0, w+5,1,w+5, DARK, M.Slate)
-                b(0,y+9,0, w+1,1,w+1, RED, M.Slate)
-                y = y + 10
-            end
-            b(0,y,0, 1,7,1, GOLD, M.Metal) b(0,y+7,0, 2,2,2, GOLD, M.Neon)
-        end },
-        { key = "bridge", make = function(m)
-            local b = kit(m)
-            for i = -6, 6 do
-                local y = 6 - (i * i) / 7
-                b(0, y, i * 4, 12, 1, 4.2, WOOD, M.WoodPlanks)
-                for _, s in ipairs({ -1, 1 }) do
-                    b(s*5.6, y+1, i*4, 0.6,3,0.6, BROWN, M.Wood)
-                    b(s*5.6, y+4, i*4, 0.8,0.5,4.4, RED, M.Wood)
-                end
-            end
-        end },
-        { key = "cabin", make = function(m)
-            local b, room, gable, tree = kit(m)
-            b(0,0,0, 20,1,18, BROWN, M.WoodPlanks)
-            room(1, 16, 12, 10, WOOD, M.Wood, true)
-            for _, x in ipairs({ -7.8, 7.8 }) do for _, z in ipairs({ -5.8, 5.8 }) do b(x,1,z, 1.4,10,1.4, BROWN, M.Wood) end end
-            gable(11, 19, 16, 6, BROWN, M.WoodPlanks)
-            b(5,12,3, 2,7,2, STONE, M.Cobblestone)
-            tree(-13, 0) tree(13, -3)
-        end },
-        { key = "fountain", make = function(m)
-            local b = kit(m)
-            local function disc(y, d, h, col, mat, a)
-                local p = b(0,y,0, d,h,d, col, mat, a)
-                Instance.new("CylinderMesh", p)
-            end
-            disc(0, 22, 1, STONE, M.Marble)
-            for i = 0, 15 do
-                local a = math.rad(i * 22.5)
-                b(math.sin(a)*10, 1, math.cos(a)*10, 4.2,2,1.2, WHITE, M.Marble, 0, "Part", i*22.5)
-            end
-            disc(1, 19, 1.2, WATER, M.Glass, 0.35)
-            disc(1, 3, 7, WHITE, M.Marble) disc(8, 9, 1, WHITE, M.Marble) disc(9, 8, 0.5, WATER, M.Glass, 0.35)
-            disc(9, 1.6, 4, WHITE, M.Marble) disc(13, 4, 0.8, WHITE, M.Marble) disc(13.8, 1.2, 3, WATER, M.Neon, 0.4)
-        end },
+            end)
+            Active = math.max(0, Active - 1)
+            if not ok then warn("Cryptic Hub: worker error - " .. tostring(err)) end
+            Pump()
+        end)
+        if not thread then
+            Active = math.max(0, Active - 1)
+            break
+        end
+    end
+    Pumping = false
+end
+-- يضيف ملفات للطابور ويبدأ تحميلها بالتوازي بالخلفية (ما يوقف شي)
+local function Prefetch(paths)
+    for _, path in ipairs(paths) do
+        if State[path] == nil and not Queued[path] then
+            Queued[path] = true
+            table.insert(Queue, path)
+        end
+    end
+    Pump()
+end
+
+-- يعطي اللعبة فريم لو شغلنا أكثر من الميزانية. الميزانية تقل تلقائياً لو الجهاز بطيء
+-- (نقيس طول الفريم من task.wait نفسها): فريم بطيء = ننتظر بعد كل ملف.
+local lastYield = Clock()
+local frameDt   = 1 / 60
+local function Breathe()
+    local budget = BASE_BUDGET
+    if frameDt > 0.045 then
+        budget = 0
+    elseif frameDt > 0.03 then
+        budget = BASE_BUDGET * 0.5
+    end
+    if Clock() - lastYield >= budget then
+        local dt = Wait()
+        if type(dt) == "number" then frameDt = dt end
+        lastYield = Clock()
+    end
+end
+
+-- يجيب الملف ويشغّله ويرجع نتيجته. أخطاء التحميل والترجمة والتشغيل كل واحد منفصل.
+local Importing, ImportDone, ImportResult = {}, {}, {}
+local ImportFailReason = {}
+local function Import(path)
+    if ImportDone[path] then return ImportResult[path] end
+    if Importing[path] then
+        local started = Clock()
+        while Importing[path] and Clock() - started < 40 do Wait(0.05) end
+        if ImportDone[path] then return ImportResult[path] end
+        if Importing[path] then
+            warn("Cryptic Hub: import still running - " .. path)
+            return nil
+        end
+    end
+
+    Importing[path] = true
+    local function Finish(value, cache)
+        Importing[path] = nil
+        if cache then
+            ImportDone[path] = true
+            ImportResult[path] = value
+        end
+        return value
+    end
+
+    local src = GetSource(path)
+    if not src then
+        ImportFailReason[path] = (State[path] == "missing") and "missing" or "download"
+        warn("Cryptic Hub: could not download - " .. path)
+        return Finish(nil, false)
+    end
+
+    -- نفرّغ النص من الذاكرة فوراً بعد أخذه من المخزن.
+    Body[path] = nil
+    BufferedBytes = math.max(0, BufferedBytes - #src)
+    State[path] = "used"
+
+    if not LoadFn then
+        ImportFailReason[path] = "nocompiler"
+        warn("Cryptic Hub: this executor cannot compile downloaded Lua modules")
+        Notify("This executor does not support dynamic Lua loading")
+        return Finish(nil, false)
+    end
+
+    local okCompile, chunk, compileError = pcall(LoadFn, src)
+    src = nil
+    if not okCompile or type(chunk) ~= "function" then
+        ImportFailReason[path] = "compile"
+        warn("Cryptic Hub: compile error - " .. path .. " - " .. tostring(okCompile and compileError or chunk))
+        return Finish(nil, false)
+    end
+
+    local okRun, result = pcall(chunk)
+    if not okRun then
+        ImportFailReason[path] = "runtime"
+        warn("Cryptic Hub: runtime error - " .. path .. " - " .. tostring(result))
+        return Finish(nil, false)
+    end
+    return Finish(result, true)
+end
+
+-- للملفات الحساسة (Core, index, ماب, عناصر): يعيد التنزيل + الترجمة لو فشل.
+-- ما يعيد لو الفشل وقت التشغيل (runtime) أو الملف غير موجود، عشان ما ينفّذ الكود مرتين.
+local function ImportRetry(path, tries, onFail)
+    tries = tries or 4
+    for i = 1, tries do
+        ImportFailReason[path] = nil
+        local result = Import(path)
+        if ImportDone[path] then return result end
+
+        local reason = ImportFailReason[path]
+        if reason == "runtime" or reason == "missing" or reason == "nocompiler" then return nil end
+        if i == tries then break end
+
+        if i == 1 and onFail then pcall(onFail) end
+        if State[path] ~= "loading" then
+            State[path] = nil   -- يسمح بإعادة التنزيل
+            Body[path] = nil
+        end
+        Wait(i * 1.5 + math.random())
+    end
+    return nil
+end
+
+-- يفرّغ الملفات اللي انحملت ولا انطلبت (غير العناصر) بعد ما ينتهي البناء
+local function ReleaseUnused()
+    for p, st in pairs(State) do
+        if st == "ready" and p:sub(1, 12) ~= "UI/Elements/" then
+            Body[p] = nil
+            State[p] = nil
+        end
+    end
+    local total = 0
+    for _, b in pairs(Body) do total = total + #b end
+    BufferedBytes = total
+end
+
+-- عند إعادة التشغيل اليدوي: نسمح بإعادة تحميل اللي انشغل أو فشل
+local function ResetForReboot()
+    for p, st in pairs(State) do
+        if st == "used" or st == "failed" then State[p] = nil end
+    end
+end
+
+-- عناصر الواجهة: تنحمل مرة وحدة وتنحفظ (الدالة نفسها، مو النص).
+-- لو موديولين طلبوا نفس العنصر بنفس اللحظة، الثاني ينتظر الأول بدل ما نحمّله مرتين.
+local ElementCache, ElementLoading, ElementFailed = {}, {}, {}
+local function LoadElement(elementName)
+    if ElementCache[elementName] then return ElementCache[elementName] end
+    if ElementFailed[elementName] then return nil end
+
+    if ElementLoading[elementName] then
+        local t0 = Clock()
+        while ElementLoading[elementName] and Clock() - t0 < 40 do Wait() end
+        return ElementCache[elementName]
+    end
+
+    ElementLoading[elementName] = true
+    local ok, func = pcall(ImportRetry, "UI/Elements/" .. elementName .. ".lua", 3)
+    ElementLoading[elementName] = nil
+
+    if ok and func then
+        ElementCache[elementName] = func
+        return func
+    end
+    ElementFailed[elementName] = true
+    warn("Cryptic Hub: Failed to load element - " .. elementName)
+    return nil
+end
+
+-- ============================================================
+-- 6) i18n + سجل الماب + Physics Guard
+-- ============================================================
+-- نبدأ تحميل الأساسيات بالتوازي أول شي
+Prefetch({ "i18n.lua", "Maps/index.lua", "Modules/Core/physics_guard.lua" })
+
+do
+    -- أحياناً GameId يكون 0 بالبداية
+    if game.GameId == 0 then
+        local t0 = Clock()
+        while game.GameId == 0 and Clock() - t0 < 5 do Wait(0.2) end
+    end
+    local registry = ImportRetry("Maps/index.lua", 4)
+    Cryptic.GameIds = (type(registry) == "table" and registry.GameIds) or {}
+end
+
+-- i18n يتحمل ويتاح عالمياً قبل أي شي. فشله (مثلاً بدون readfile) ما يوقف السكربت
+local i18n = Import("i18n.lua")
+if type(i18n) ~= "table" then i18n = nil end
+if i18n then
+    pcall(function() i18n.Load() end)  -- يقرأ اللغة المحفوظة لو موجودة
+    env.CrypticI18n = i18n             -- متاح لكل الموديولات
+end
+
+-- Physics Guard: يعمل بصمت، يمنع اهتزاز الفيزياء في كل الميزات
+pcall(function() Import("Modules/Core/physics_guard.lua") end)
+
+local function T(key)
+    if i18n then
+        local ok, v = pcall(i18n.T, key)
+        if ok and v ~= nil then return v end
+    end
+    return key
+end
+
+-- ============================================================
+-- 7) هيكل التابات
+-- ============================================================
+-- قوائم ملفات التابات الخاصة
+local TARGET_MAIN   = {"target_select"}
+local TARGET_SPY    = {"target_spectate", "target_tp", "Target_follow", "target_esp", "skinz", "info_t"}
+local TARGET_FUN    = {"bang", "target_facesit", "jark", "target_hug", "target_sit", "backpack", "carry", "target_dee", "lkm", "target_shit"}
+local TARGET_TRICKS = {"target_fling", "bring_parts", "target_mimic", "copy_walk", "target_aimbot", "target_emotes"}
+local OTHER_LIST    = {"lol", "animations", "dragon", "vfly", "zero_gravity", "anti_block", "anti_sit", "fling_all", "night", "infinite_zoom", "no_camera_clip", "anti_afk", "aimbot"}
+
+local function BuildStructure()
+    Cryptic.Structure = {
+        ["player"]   = { Icon = "👤", Key = "tab.player",   Folder = "Player",   Files = {"so", "blox", "gold", "auto_apple", "vi", "speed", "fly", "jumppower", "noclip", "antifling", "walkfling", "flyfling", "wallwalk", "nofall", "infinitejump", "3d", "restart", "out", "discord", "di2"} },
+        ["tools"]    = { Icon = "🔧", Key = "tab.tools",    Folder = "Misc",     Files = {"lol", "tptool", "auto_tool", "fling_tool", "noclip_tool", "emotes", "esp", "nbc_esp", "tool_esp", "shiftlock", "invis_tool", "spin_tool", "x-ray", "fullbright", "no_fog", "camera", "click", "sound_block"} },
+        ["target"]   = { Icon = "🎯", Key = "tab.target",   Folder = "Combat",   Files = {"target_select", "target_tp", "target_spectate", "target_aimbot", "target_sit", "target_mimic", "target_fling", "bring_parts", "carry", "jark", "Target_follow", "target_esp", "copy_skin1", "target_emotes", "target_facesit", "info_t", "skinz"} },
+        ["server"]   = { Icon = "🌐", Key = "tab.server",   Folder = "Server",   Files = {"server", "rejoin", "join_id", "players"} },
+        ["teleport"] = { Icon = "📍", Key = "tab.teleport", Folder = "Teleport", Files = {"lol", "tp_locations", "checkpoint"} },
+        ["other"]    = { Icon = "⚡", Key = "tab.other",    Folder = "Other",    Files = OTHER_LIST },
+        ["settings"] = { Icon = "⚙️", Key = "tab.settings", Folder = "Settings", Files = {"transparency", "anti_lag", "antilag2", "UILock", "ui_toggle", "mouse", "auto_execute", "settings", "suggestion_box"} },
     }
+    Cryptic.TabsOrder = {
+        "player", "tools", "target", "other", "teleport", "server", "settings"
+    }
+end
 
-    -- ───────── المعاينة والوضع ─────────
-    local function makeModel()
-        local m = Instance.new("Model")
-        if cfg.kind then
-            cfg.kind.make(m)
-            m.WorldPivot = CFrame.new()
-        else
-            local class = (cfg.shape == "WedgePart" or cfg.shape == "CornerWedgePart" or cfg.shape == "TrussPart") and cfg.shape or "Part"
-            local size = cfg.shape == "TrussPart" and Vector3.new(2, math.max(2, cfg.y), 2) or Vector3.new(cfg.x, cfg.y, cfg.z)
-            local p = mk(m, class, size, CFrame.new(), cfg.color, cfg.mat)
-            if cfg.shape == "Cylinder" then Instance.new("CylinderMesh", p)
-            elseif cfg.shape == "Sphere" then Instance.new("SpecialMesh", p).MeshType = Enum.MeshType.Sphere end
-            m.PrimaryPart = p
-        end
-        return m
+-- التعرف على الماب بالـ Universe ID فقط (game.GameId)
+local function GetMapPath()
+    local p = Cryptic.GameIds and Cryptic.GameIds[game.GameId]
+    return p and (p .. ".lua") or nil
+end
+
+local function InjectMapTab()
+    local mapFilePath = GetMapPath()
+    if not mapFilePath then return end
+
+    local mapData = ImportRetry(mapFilePath, 4)
+    if type(mapData) ~= "table" then
+        -- التاب يظل يطلع حتى لو فشل التحميل، مع زر إعادة محاولة
+        mapData = { Name = "Map", _failed = true }
     end
-    local function killGhost() if ghost then ghost:Destroy() ghost = nil end end
-    local function newGhost()
-        killGhost()
-        if not gui or cfg.demolish then return end
-        ghost = makeModel()
-        for _, p in ipairs(ghost:GetDescendants()) do
-            if p:IsA("BasePart") then
-                p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = false, false, false, false
-                p.Transparency = math.max(p.Transparency, 0.5)
+
+    local id = "map_current"
+    Cryptic.Structure[id] = { _isMapTab = true, _mapData = mapData }
+    table.insert(Cryptic.TabsOrder, 2, id)
+end
+
+local function TabDisplayName(id)
+    local data = Cryptic.Structure[id]
+    if not data then return id end
+    if data._isMapTab and data._mapData then
+        return "🗺️ " .. tostring(data._mapData.Name)
+    end
+    return T(data.Key)
+end
+
+local function TabIcon(id)
+    local data = Cryptic.Structure[id]
+    if not data or data._isMapTab then return nil end
+    return data.Icon
+end
+
+-- ============================================================
+-- 8) أدوات بناء التابات
+-- ============================================================
+local TAB_ELEMENTS = {
+    "Button", "Toggle", "LockedToggle", "ExclusiveToggle", "TimedToggle", "Input", "LargeInput",
+    "SpeedControl", "Dropdown", "PlayerSelector", "AddAutoOffToggle", "ProfileCard",
+    "Line", "Label", "Paragraph", "Folder", "Versions", "HotkeyToggle", "MapToggle"
+}
+
+local OPEN_ELEMENTS = {
+    "Button", "Toggle", "LockedToggle", "ExclusiveToggle", "TimedToggle", "Input", "LargeInput",
+    "SpeedControl", "Dropdown", "PlayerSelector", "ProfileCard", "Label", "Paragraph", "Folder", "Line", "MapToggle"
+}
+
+-- يجمع كل الملفات اللي راح نحتاجها بترتيب الأولوية: واجهة، عناصر، ثم موديولات التابات
+local function CollectPaths()
+    local paths, seen = {}, {}
+    local function add(p)
+        if not seen[p] then
+            seen[p] = true
+            table.insert(paths, p)
+        end
+    end
+    local function addModules(folder, list)
+        for _, fname in ipairs(list) do
+            add("Modules/" .. folder .. "/" .. fname .. ".lua")
+        end
+    end
+
+    local mapPath = GetMapPath()
+    if mapPath then add(mapPath) end
+
+    add("UI/Core.lua")
+    add("UI/LanguagePicker.lua")
+    add("UI/Elements/Open.lua")
+    if mapPath then add("UI/Elements/MapCard.lua") end
+
+    for _, el in ipairs(TAB_ELEMENTS) do
+        if el ~= "AddAutoOffToggle" then add("UI/Elements/" .. el .. ".lua") end
+    end
+    for _, el in ipairs(OPEN_ELEMENTS) do
+        add("UI/Elements/" .. el .. ".lua")
+    end
+
+    for _, tabId in ipairs(Cryptic.TabsOrder) do
+        local data = Cryptic.Structure[tabId]
+        if data then
+            if tabId == "target" then
+                addModules("Combat", TARGET_MAIN)
+                addModules("Combat", TARGET_SPY)
+                addModules("Combat", TARGET_FUN)
+                addModules("Combat", TARGET_TRICKS)
+            elseif tabId == "other" then
+                addModules("Other", OTHER_LIST)
+                addModules("Other", {"build"})
+            else
+                addModules(data.Folder, data.Files)
             end
         end
-        ghost.Parent = workspace
     end
 
-    local function snap(v, g) return math.floor(v / g + 0.5) * g end
-    local function aimCF()
-        local cam = workspace.CurrentCamera
-        local char = lp.Character
-        local root = char and char:FindFirstChild("HumanoidRootPart")
-        if not (cam and root) then return nil end
-        local look = cam.CFrame.LookVector
-        local flat = Vector3.new(look.X, 0, look.Z)
-        flat = flat.Magnitude > 0.01 and flat.Unit or Vector3.zAxis
-        local rp = RaycastParams.new()
-        rp.FilterType = Enum.RaycastFilterType.Exclude
-        rp.FilterDescendantsInstances = { char, ghost }
-        local reach = (cam.CFrame.Position - root.Position).Magnitude + (cfg.kind and 70 or 35)
-        local hit = workspace:Raycast(cam.CFrame.Position, look * reach, rp)
+    add("Modules/Inbox.lua")
+    return paths
+end
 
-        if cfg.kind then
-            local at = hit and hit.Position or (root.Position + flat * 35)
-            if not hit or hit.Normal.Y < 0.7 then
-                local down = workspace:Raycast(at + Vector3.new(0, 20, 0) - flat * 2, Vector3.new(0, -300, 0), rp)
-                at = down and down.Position or Vector3.new(at.X, root.Position.Y - 3, at.Z)
-            end
-            local yaw = snap(math.deg(math.atan2(flat.X, flat.Z)), 90) + cfg.rot
-            return CFrame.new(snap(at.X, 1), at.Y, snap(at.Z, 1)) * CFrame.Angles(0, math.rad(yaw), 0)
+-- يربط دوال Add... بالتاب (كل عنصر يتحمل أول ما ينطلب)
+local function AttachElements(tab, elementNames)
+    for _, el in ipairs(elementNames) do
+        tab["Add" .. el] = function(self, ...)
+            local f = LoadElement(el)
+            if f then return f(self, ...) end
         end
-
-        local turned = cfg.rot % 180 ~= 0
-        local sx, sy, sz = turned and cfg.z or cfg.x, cfg.y, turned and cfg.x or cfg.z
-        if cfg.shape == "TrussPart" then sx, sz, sy = 2, 2, math.max(2, sy) end
-        local pos
-        if hit then
-            local n = hit.Normal
-            pos = hit.Position + n * (math.abs(n.X)*sx/2 + math.abs(n.Y)*sy/2 + math.abs(n.Z)*sz/2)
-            -- نثبّت على الشبكة فقط المحاور الموازية للسطح عشان تلتصق القطع بدون فراغ
-            pos = Vector3.new(
-                math.abs(n.X) > 0.9 and pos.X or snap(pos.X, cfg.grid),
-                math.abs(n.Y) > 0.9 and pos.Y or snap(pos.Y - sy/2, cfg.grid) + sy/2,
-                math.abs(n.Z) > 0.9 and pos.Z or snap(pos.Z, cfg.grid))
-        else
-            pos = root.Position + look * 18
-            pos = Vector3.new(snap(pos.X, cfg.grid), snap(pos.Y, cfg.grid), snap(pos.Z, cfg.grid))
-        end
-        return CFrame.new(pos) * CFrame.Angles(0, math.rad(cfg.rot), 0)
     end
-    local function currentCF()
-        if cfg.lock and cfg.lockCF then return cfg.lockCF end
-        return aimCF()
-    end
+end
 
-    local function updateCount()
-        local n = 0
-        for _, m in ipairs(folder():GetChildren()) do if m:FindFirstChildWhichIsA("BasePart") then n = n + 1 end end
-        if countLbl then countLbl.Text = W("count") .. ": " .. n end
-    end
-    local function place()
-        if cfg.demolish then cfg.demolish = false newGhost() refreshBar() return end
-        local cf = currentCF()
-        if not cf then return end
-        local m = makeModel()
-        m:PivotTo(cf)
-        m.Parent = folder()
-        history[#history + 1] = m
-        updateCount()
-    end
-    local function undo()
-        while #history > 0 do
-            local m = table.remove(history)
-            if m.Parent and m:FindFirstChildWhichIsA("BasePart") then m:Destroy() break end
-        end
-        updateCount()
-    end
-    local function nudge(dx, dy, dz)
-        local cam = workspace.CurrentCamera
-        cfg.lockCF = currentCF()
-        if not cfg.lockCF then return end
-        cfg.lock = true
-        local yaw = math.rad(snap(math.deg(math.atan2(-cam.CFrame.LookVector.X, -cam.CFrame.LookVector.Z)), 90))
-        local move = CFrame.Angles(0, yaw, 0):VectorToWorldSpace(Vector3.new(dx, dy, dz)) * cfg.grid
-        cfg.lockCF = cfg.lockCF + move
-        refreshBar()
-    end
+-- يسوي كرت Open داخل تاب. يرجع nil لو العنصر ما انحمل
+local function MakeOpen(parentTab, title, icon)
+    local openFunc = LoadElement("Open")
+    if not openFunc then return nil end
+    local openTab = openFunc(parentTab, title, icon)
+    if not openTab then return nil end
+    AttachElements(openTab, OPEN_ELEMENTS)
+    return openTab
+end
 
-    -- ───────── الواجهة ─────────
-    local BG, BG2, BG3, TXT, ACC, BAD = C(17,19,26), C(28,31,42), C(42,46,62), C(235,238,245), C(0,215,145), C(230,75,85)
-    local function make(class, props, parent)
-        local o = Instance.new(class)
-        for k, v in pairs(props) do o[k] = v end
-        o.Parent = parent
-        return o
-    end
-    local function round(o, r) make("UICorner", { CornerRadius = UDim.new(0, r or 8) }, o) return o end
-    local function button(parent, text, x, y, w, h, cb, col)
-        local b = round(make("TextButton", { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h),
-            BackgroundColor3 = col or BG3, BorderSizePixel = 0, Text = text, TextColor3 = TXT,
-            Font = Enum.Font.GothamBold, TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd }, parent))
-        b.Activated:Connect(function() cb(b) end)
-        return b
-    end
-    local function label(parent, text, x, y, w, h, size)
-        return make("TextLabel", { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), BackgroundTransparency = 1,
-            Text = text, TextColor3 = TXT, Font = Enum.Font.GothamMedium, TextSize = size or 10,
-            TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, parent)
-    end
+-- يعرض MakeOpen لباقي الملفات (مثل aimbot.lua) عشان تستخدم نفس كرت Open
+env.CrypticMakeOpen = MakeOpen
 
-    local function destroyAll()
-        for _, c in ipairs(conns) do c:Disconnect() end
-        table.clear(conns)
-        killGhost()
-        if gui then gui:Destroy() gui = nil end
-        cfg.demolish, cfg.lock, cfg.lockCF, countLbl = false, false, nil, nil
-    end
+-- يشغّل دالة موديول بحماية كاملة:
+--  * أي خطأ يتحول لتحذير (ما يوقف البناء)
+--  * بعد MODULE_TIMEOUT نكمل على اللي بعده، والموديول يظل شغال (ممكن بس بطيء)
+--  * بعد MODULE_HARD_TIMEOUT نلغيه نهائياً لو لسا معلّق (مثلاً WaitForChild ما راح ينتهي)
+--  * لو خلّص متأخر نضيف الخط الفاصل بعدها بدل ما نتجاهله
+-- يرجع true لو الموديول خلّص طبيعي وما رجّع false (يعني نحط AddLine)
+local function RunGuarded(init, arg1, arg2, name, addLineAfter)
+    local done, timedOut = false, false
+    local ok, result
 
-    local function buildWindow()
-        destroyAll()
-        gui = make("ScreenGui", { Name = "CrypticBuild", ResetOnSpawn = false, DisplayOrder = 30, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, nil)
-        if not pcall(function() gui.Parent = (gethui and gethui()) or game:GetService("CoreGui") end) then gui.Parent = lp.PlayerGui end
-
-        local W_, H_ = 290, 330
-        local win = round(make("Frame", { Position = UDim2.fromOffset(12, 50), Size = UDim2.fromOffset(W_, H_),
-            BackgroundColor3 = BG, BorderSizePixel = 0, Active = true }, gui), 12)
-        make("UIStroke", { Color = ACC, Thickness = 1.4, Transparency = 0.35 }, win)
-        local vp = workspace.CurrentCamera.ViewportSize
-        make("UIScale", { Scale = math.clamp((vp.Y - 70) / H_, 0.6, 1) }, win)
-
-        local head = make("Frame", { Size = UDim2.new(1, 0, 0, 32), BackgroundTransparency = 1, Active = true }, win)
-        label(head, "🏗️  " .. H("build_mode"), 10, 0, 140, 32, 12).Font = Enum.Font.GothamBlack
-        countLbl = label(head, "", 154, 0, 96, 32, 10)
-        local body = make("Frame", { Position = UDim2.fromOffset(0, 32), Size = UDim2.fromOffset(W_, H_ - 32), BackgroundTransparency = 1 }, win)
-        button(head, "—", 256, 4, 28, 24, function()
-            body.Visible = not body.Visible
-            win.Size = UDim2.fromOffset(W_, body.Visible and H_ or 32)
-        end)
-
-        local drag, from, start
-        head.InputBegan:Connect(function(i)
-            if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-                drag, from, start = i, i.Position, win.Position
-            end
-        end)
-        track(UIS.InputChanged:Connect(function(i)
-            if drag and (i == drag or (drag.UserInputType == Enum.UserInputType.MouseButton1 and i.UserInputType == Enum.UserInputType.MouseMovement)) then
-                local d = i.Position - from
-                win.Position = UDim2.fromOffset(start.X.Offset + d.X, start.Y.Offset + d.Y)
-            end
-        end))
-        track(UIS.InputEnded:Connect(function(i)
-            if drag and (i == drag or i.UserInputType == Enum.UserInputType.MouseButton1) then drag = nil end
-        end))
-
-        local function page(visible)
-            local s = make("ScrollingFrame", { Position = UDim2.fromOffset(8, 30), Size = UDim2.fromOffset(274, 154), BackgroundTransparency = 1,
-                BorderSizePixel = 0, ScrollBarThickness = 3, CanvasSize = UDim2.new(), ScrollingDirection = Enum.ScrollingDirection.Y, Visible = visible }, body)
-            return s
-        end
-        local blocks, builds = page(true), page(false)
-        local tabA, tabB
-        local cards = {}
-        local function showTab(isBuild)
-            blocks.Visible, builds.Visible = not isBuild, isBuild
-            tabA.BackgroundColor3 = isBuild and BG2 or ACC
-            tabB.BackgroundColor3 = isBuild and ACC or BG2
-            if not isBuild then cfg.kind = nil
-            elseif not cfg.kind then cfg.kind = BUILDS[1] cards[1]:FindFirstChildOfClass("UIStroke").Enabled = true end
-            cfg.lock = false cfg.demolish = false
-            newGhost() refreshBar()
-        end
-        tabA = button(body, "🧱 " .. W("blocks"), 8, 0, 135, 25, function() showTab(false) end)
-        tabB = button(body, "🏠 " .. W("buildings"), 147, 0, 135, 25, function() showTab(true) end)
-
-        -- صفحة المكعبات
-        local shapes = { { "Part", "block", "🟦" }, { "WedgePart", "wedge", "📐" }, { "CornerWedgePart", "corner", "🔺" },
-            { "Cylinder", "cylinder", "🛢️" }, { "Sphere", "sphere", "⚪" }, { "TrussPart", "truss", "🪜" } }
-        local shapeBtns = {}
-        for i, s in ipairs(shapes) do
-            shapeBtns[i] = button(blocks, s[3] .. " " .. H("shape." .. s[2]), ((i-1)%3)*90, math.floor((i-1)/3)*29, 87, 26, function(b)
-                cfg.shape = s[1]
-                for _, o in ipairs(shapeBtns) do o.TextColor3 = TXT end
-                b.TextColor3 = ACC newGhost()
-            end, BG2)
-            if cfg.shape == s[1] then shapeBtns[i].TextColor3 = ACC end
-        end
-        local colors = { C(242,243,243), C(163,162,165), C(27,42,53), C(196,40,28), C(234,118,0), C(245,205,48), C(39,110,60),
-            C(13,105,172), C(107,50,124), C(255,152,220), C(105,64,40), C(0,200,220), C(175,221,255), C(0,220,120) }
-        local marks = {}
-        for i, col in ipairs(colors) do
-            local b = button(blocks, "", ((i-1)%7)*38.5, 62 + math.floor((i-1)/7)*27, 34, 23, function(b)
-                cfg.color = col
-                for _, m in ipairs(marks) do m.Enabled = false end
-                b:FindFirstChildOfClass("UIStroke").Enabled = true newGhost()
-            end, col)
-            marks[i] = make("UIStroke", { Color = ACC, Thickness = 2.5, Enabled = cfg.color == col, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
-        end
-        local mats = { { M.SmoothPlastic, "plastic" }, { M.Brick, "brick" }, { M.Wood, "wood" }, { M.Metal, "metal" }, { M.Neon, "neon" },
-            { M.Glass, "glass" }, { M.Marble, "marble" }, { M.Granite, "granite" }, { M.Ice, "ice" }, { M.Grass, "grass" },
-            { M.Sand, "sand" }, { M.DiamondPlate, "diamond" } }
-        local function matName()
-            for i, v in ipairs(mats) do if v[1] == cfg.mat then return "🎨 " .. H("material") .. ":  ‹ " .. H("mat." .. v[2]) .. " ›", i end end
-        end
-        button(blocks, (matName()), 0, 118, 267, 26, function(b)
-            local _, i = matName()
-            cfg.mat = mats[(i % #mats) + 1][1]
-            b.Text = (matName()) newGhost()
-        end, BG2)
-        local function stepper(y, title, key, step, lo, hi)
-            local row = round(make("Frame", { Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(267, 27), BackgroundColor3 = BG2, BorderSizePixel = 0 }, blocks))
-            label(row, title, 8, 0, 130, 27)
-            local val
-            local function set(d) cfg[key] = math.clamp(cfg[key] + d, lo, hi) val.Text = tostring(cfg[key]) newGhost() end
-            button(row, "−", 150, 3, 34, 21, function() set(-step) end)
-            val = label(row, tostring(cfg[key]), 184, 0, 44, 27, 12)
-            val.TextXAlignment = Enum.TextXAlignment.Center
-            button(row, "+", 228, 3, 34, 21, function() set(step) end)
-        end
-        stepper(148, "↔️ " .. H("width"), "x", 1, 1, 50)
-        stepper(178, "↕️ " .. H("height"), "y", 1, 1, 50)
-        stepper(208, "↗️ " .. H("depth"), "z", 1, 1, 50)
-        stepper(238, "#️⃣ " .. W("grid"), "grid", 1, 1, 8)
-        blocks.CanvasSize = UDim2.fromOffset(0, 268)
-
-        -- صفحة المباني: صورة 3D مصغرة لكل مبنى
-        for i, def in ipairs(BUILDS) do
-            local card = button(builds, "", ((i-1)%2)*135, math.floor((i-1)/2)*96, 131, 92, function(b)
-                cfg.kind, cfg.lock, cfg.demolish = def, false, false
-                for _, o in ipairs(cards) do o:FindFirstChildOfClass("UIStroke").Enabled = false end
-                b:FindFirstChildOfClass("UIStroke").Enabled = true
-                newGhost() refreshBar()
-            end, BG2)
-            make("UIStroke", { Color = ACC, Thickness = 2, Enabled = cfg.kind == def, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
-            cards[i] = card
-            local view = make("ViewportFrame", { Position = UDim2.fromOffset(4, 3), Size = UDim2.fromOffset(123, 68), BackgroundTransparency = 1,
-                Ambient = C(160,160,170), LightColor = C(255,250,235), LightDirection = Vector3.new(-1,-2,1), Active = false }, card)
-            local m = Instance.new("Model")
-            def.make(m) m.Parent = view
-            local cf, size = m:GetBoundingBox()
-            local cam = make("Camera", { FieldOfView = 30 }, view)
-            local dist = size.Magnitude * 1.55
-            cam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(0.7, 0.55, -1).Unit * dist, cf.Position)
-            view.CurrentCamera = cam
-            label(card, W(def.key), 4, 72, 123, 17).TextXAlignment = Enum.TextXAlignment.Center
-        end
-        builds.CanvasSize = UDim2.fromOffset(0, math.ceil(#BUILDS / 2) * 96)
-
-        -- أزرار التحكم الثابتة
-        local arrows = { { "◀", -1,0,0 }, { "▲", 0,0,-1 }, { "▼", 0,0,1 }, { "▶", 1,0,0 }, { "⤒", 0,1,0 }, { "⤓", 0,-1,0 } }
-        for i, a in ipairs(arrows) do
-            button(body, a[1], 8 + (i-1)*39, 188, 36, 23, function() nudge(a[2], a[3], a[4]) end, BG2)
-        end
-        local lockBtn = button(body, "📌", 242, 188, 40, 23, function()
-            cfg.lockCF = currentCF()
-            cfg.lock = not cfg.lock and cfg.lockCF ~= nil
-            refreshBar()
-        end, BG2)
-        local placeBtn = button(body, "🔨  " .. H("place"), 8, 215, 182, 34, place, ACC)
-        placeBtn.TextSize = 13
-        button(body, "🔄 " .. H("rotate"), 194, 215, 88, 34, function()
-            cfg.rot = (cfg.rot + 90) % 360
-            if cfg.lock and cfg.lockCF then cfg.lockCF = cfg.lockCF * CFrame.Angles(0, math.rad(90), 0) end
-        end)
-        local demoBtn
-        button(body, "↩️ " .. H("undo"), 8, 253, 88, 26, undo)
-        demoBtn = button(body, "⛏️ " .. H("demolish"), 100, 253, 90, 26, function()
-            cfg.demolish = not cfg.demolish
-            newGhost() refreshBar()
-        end)
-        local armed = false
-        button(body, "🗑️ " .. H("clear_all"), 194, 253, 88, 26, function(b)
-            if not armed then
-                armed = true b.Text = "⚠️ " .. W("confirm")
-                task.delay(3, function() armed = false if b.Parent then b.Text = "🗑️ " .. H("clear_all") end end)
-                return
-            end
-            armed = false b.Text = "🗑️ " .. H("clear_all")
-            folder():ClearAllChildren() table.clear(history) updateCount()
-        end)
-        local hint = label(body, "", 8, 280, 274, 16, 9)
-        hint.TextXAlignment = Enum.TextXAlignment.Center
-
-        refreshBar = function()
-            demoBtn.BackgroundColor3 = cfg.demolish and BAD or BG3
-            lockBtn.BackgroundColor3 = cfg.lock and ACC or BG2
-            lockBtn.Text = cfg.lock and "🔒" or "📌"
-            hint.Text = cfg.demolish and W("dtip") or (cfg.lock and ("🔒 " .. W("lock")) or W("tip"))
-        end
-        showTab(cfg.kind ~= nil)
-        updateCount()
-
-        track(RunService.RenderStepped:Connect(function()
-            if ghost then
-                local cf = currentCF()
-                if cf then ghost:PivotTo(cf) end
-            end
-        end))
-
-        -- الهدم: لمسة قصيرة فقط (سحب الكاميرا ما يهدم)
-        local taps = {}
-        local function isTap(i) return i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 end
-        track(UIS.InputBegan:Connect(function(i, gp)
-            if not gp and cfg.demolish and isTap(i) then taps[i] = { i.Position, os.clock() } end
-        end))
-        track(UIS.InputEnded:Connect(function(i)
-            local t = taps[i]
-            taps[i] = nil
-            if not (t and cfg.demolish) or (i.Position - t[1]).Magnitude > 10 or os.clock() - t[2] > 0.4 then return end
-            local ray = workspace.CurrentCamera:ScreenPointToRay(i.Position.X, i.Position.Y)
-            local rp = RaycastParams.new()
-            rp.FilterType = Enum.RaycastFilterType.Include
-            rp.FilterDescendantsInstances = { folder() }
-            local hit = workspace:Raycast(ray.Origin, ray.Direction * 500, rp)
-            if hit then hit.Instance:Destroy() updateCount() end
-        end))
-    end
-
-    getgenv().CrypticBuildCleanup = destroyAll
-
-    -- إغلاق الهب يمسح كل شي (مثل النسخة القديمة)
-    local hub = game:GetService("CoreGui"):FindFirstChild("CrypticHub_V8_Premium")
-    if hub then
-        hub.AncestryChanged:Connect(function(_, parent)
-            if not parent then destroyAll() folder():Destroy() end
-        end)
-    end
-
-    -- ═══════════ التوغل الوحيد في الهب ═══════════
-    Tab:AddToggle(H("build_mode"), function(on)
-        if on then
-            local ok, err = pcall(buildWindow)
-            if not ok then warn("[CrypticBuild] " .. tostring(err)) destroyAll() end
-        else
-            destroyAll()
+    local thread = Spawn(function()
+        ok, result = pcall(init, arg1, arg2)
+        done = true
+        if not ok then
+            warn("Cryptic Hub: module error - " .. name .. " - " .. tostring(result))
+        elseif timedOut and addLineAfter and result ~= false then
+            pcall(function() arg1:AddLine() end)
         end
     end)
+    if not thread then
+        warn("Cryptic Hub: unable to schedule module - " .. name)
+        return false
+    end
+
+    local started = Clock()
+    while not done and Clock() - started < MODULE_TIMEOUT do Wait() end
+    if done then return ok and result ~= false end
+
+    timedOut = true
+    warn("Cryptic Hub: module is slow, continuing without cancelling - " .. name)
+
+    -- مهلة طويلة للتشخيص فقط؛ لا نلغي الموديول حتى لا نوقف تهيئة صحيحة بطيئة.
+    Delay(MODULE_HARD_TIMEOUT - MODULE_TIMEOUT, function()
+        if not done then
+            warn("Cryptic Hub: module is still running after hard-timeout threshold - " .. name)
+        end
+    end)
+    return false
+end
+-- يشغّل مجموعة ملفات بسيطة (بدون AddLine) على تاب معيّن
+local function RunSimple(targetTab, folder, fileList, UI)
+    for _, fname in ipairs(fileList) do
+        local init = Import("Modules/" .. folder .. "/" .. fname .. ".lua")
+        if type(init) == "function" then
+            RunGuarded(init, targetTab, UI, fname, false)
+        end
+        Breathe()
+    end
+end
+
+-- يشغّل الموديولات واحد ورا الثاني، وبعد كل موديول ناجح يضيف خط فاصل
+local function RunModules(targetTab, folder, fileList, UI)
+    for _, fname in ipairs(fileList) do
+        local filePath = (folder == "") and (fname .. ".lua") or ("Modules/" .. folder .. "/" .. fname .. ".lua")
+        local init = Import(filePath)
+        if type(init) == "function" then
+            local finished = RunGuarded(init, targetTab, UI, fname, true)
+            if finished then
+                pcall(function() targetTab:AddLine() end)
+            end
+        end
+        Breathe()
+    end
+end
+
+-- يخلي التوغلات داخل كرت معيّن حصرية: تشغيل وحدة يطفي الباقي
+local function MakeExclusiveGroup(openTab)
+    local group = {}
+
+    local function wrap(getObj, callback)
+        return function(active)
+            if active then
+                local me = getObj()
+                for _, other in ipairs(group) do
+                    if other ~= me then
+                        pcall(function() other:SetState(false) end)
+                    end
+                end
+            end
+            if callback then callback(active) end
+        end
+    end
+
+    local origToggle = openTab.AddToggle
+    openTab.AddToggle = function(self, label, callback)
+        local obj
+        obj = origToggle(self, label, wrap(function() return obj end, callback))
+        if obj then table.insert(group, obj) end
+        return obj
+    end
+
+    local origLocked = openTab.AddLockedToggle
+    openTab.AddLockedToggle = function(self, label, reasonOrCb, callbackOrNil)
+        local reason, callback
+        if type(reasonOrCb) == "function" then
+            reason, callback = "", reasonOrCb
+        else
+            reason, callback = reasonOrCb, callbackOrNil
+        end
+        local obj
+        obj = origLocked(self, label, reason, wrap(function() return obj end, callback))
+        if obj then table.insert(group, obj) end
+        return obj
+    end
+end
+
+-- ============================================================
+-- 9) بناء كل تاب
+-- ============================================================
+local function BuildMapTab(tab, mapData, UI)
+    if mapData._failed then
+        pcall(function() tab:AddLabel("⚠️ فشل تحميل سكربتات الماب (النت ضعيف)") end)
+        pcall(function()
+            tab:AddButton("🔄 إعادة المحاولة", function()
+                local path = GetMapPath()
+                if not path then return end
+                ImportDone[path] = nil
+                local data = ImportRetry(path, 3)
+                if type(data) == "table" then
+                    BuildMapTab(tab, data, UI)
+                else
+                    Notify("فشل التحميل، تأكد من النت")
+                end
+            end)
+        end)
+        return
+    end
+
+    if type(mapData.Render) == "function" then
+        RunGuarded(mapData.Render, tab, UI, "map render", false)
+    else
+        pcall(function() tab:AddLabel("🗺️ " .. T("tab.map_scripts")) end)
+        local MapCardFunc = LoadElement("MapCard")
+        if MapCardFunc then RunGuarded(MapCardFunc, tab, mapData, "MapCard", false) end
+    end
+end
+
+local function BuildTargetTab(tab, UI)
+    RunSimple(tab, "Combat", TARGET_MAIN, UI)
+
+    local spyTab = MakeOpen(tab, T("open.spy"), "👁️") or tab
+    RunSimple(spyTab, "Combat", TARGET_SPY, UI)
+
+    local funTab = MakeOpen(tab, T("open.fun"), "😂") or tab
+    if funTab ~= tab then MakeExclusiveGroup(funTab) end
+    RunSimple(funTab, "Combat", TARGET_FUN, UI)
+
+    local tricksTab = MakeOpen(tab, T("open.tricks"), "🎭") or tab
+    RunSimple(tricksTab, "Combat", TARGET_TRICKS, UI)
+end
+
+local function BuildOtherTab(tab, data, UI)
+    RunModules(tab, data.Folder, OTHER_LIST, UI)
+
+    local buildTab = MakeOpen(tab, T("other.build.tab"), "🏗️") or tab
+    RunSimple(buildTab, "Other", {"build"}, UI)
+    pcall(function() tab:AddLine() end)
+end
+
+-- ============================================================
+-- 10) إعادة الدخول للسيرفر بعد تغيير اللغة
+-- ============================================================
+local function RejoinForLanguage()
+    -- بدون شرط: تغيير اللغة لازم يعيد التشغيل حتى لو التشغيل التلقائي مطفي.
+    -- ولو التشغيل التلقائي مفعّل، النسخة المكررة تتجاهل نفسها بصمت.
+    -- (بدون queue_on_teleport ينتقل اللاعب بس والسكربت يتشغّل يدوياً بعدها)
+    QueueOnTeleport(BuildLoader(false))
+
+    Notify(T("lang.rejoining"))
+    local sameOk, sameErr = pcall(function()
+        return TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, lp)
+    end)
+    if sameOk then return end
+
+    Notify(T("lang.hopping"))
+    local hopOk = false
+    pcall(function()
+        local cursor = ""
+        for _ = 1, 4 do
+            local apiUrl = "https://games.roblox.com/v1/games/" .. game.PlaceId
+                .. "/servers/Public?sortOrder=Asc&limit=100"
+                .. (cursor ~= "" and ("&cursor=" .. cursor) or "")
+            local res = HttpFetch(apiUrl)
+            if not res or res == "" then break end
+            local data = HttpService:JSONDecode(res)
+            if data and data.data then
+                for _, srv in ipairs(data.data) do
+                    if srv.id ~= game.JobId
+                       and type(srv.playing) == "number"
+                       and type(srv.maxPlayers) == "number"
+                       and srv.playing < srv.maxPlayers then
+                        local ok = pcall(function()
+                            TeleportService:TeleportToPlaceInstance(game.PlaceId, srv.id, lp)
+                        end)
+                        if ok then hopOk = true return end
+                    end
+                end
+                if data.nextPageCursor and data.nextPageCursor ~= "" then
+                    cursor = data.nextPageCursor
+                else break end
+            else break end
+        end
+    end)
+    if hopOk then return end
+
+    Notify(T("lang.fail"))
+end
+
+-- ============================================================
+-- 11) تشغيل الواجهة والبوابة الرئيسية
+-- ============================================================
+local function StartCrypticHub()
+    if env.CrypticHub_UIStarted then return end
+    -- أي نافذة قديمة (مثلاً من تشغيل سابق) نحاول نقفلها، ولو ما قدرنا نكمل عادي
+    if env.CrypticHub_Window then
+        local existing = env.CrypticHub_Window
+        pcall(function() if IsFn(existing.Destroy) then existing:Destroy() end end)
+        env.CrypticHub_Window = nil
+    end
+    InjectMapTab()
+
+    local UI = ImportRetry("UI/Core.lua", 5, function()
+        Notify("النت ضعيف، جاري إعادة المحاولة...")
+    end)
+    if not UI then
+        Notify("Failed to load UI - check your internet and try again")
+        env.CrypticHub_Booting = false
+        env.CrypticHub_Loaded = false
+        env.CrypticHub_Player = nil
+        return
+    end
+
+    local okWin, MainWin = pcall(function()
+        return UI:CreateWindow("Cryptic Hub / " .. Cryptic.Config.Discord)
+    end)
+    if not okWin or not MainWin then
+        warn("Cryptic Hub: CreateWindow failed - " .. tostring(MainWin))
+        Notify("Failed to create the window")
+        env.CrypticHub_Booting = false
+        env.CrypticHub_Loaded = false
+        env.CrypticHub_Player = nil
+        return
+    end
+    env.CrypticHub_Window = MainWin
+    env.CrypticHub_UIStarted = true
+    env.CrypticHub_Booting = false
+
+    -- download the picker now, so the first tap opens it at once
+    task.spawn(function() pcall(Import, "UI/LanguagePicker.lua") end)
+
+    env.CrypticOpenLangPicker = function()
+        local Picker = Import("UI/LanguagePicker.lua")
+        if Picker and i18n then
+            pcall(function()
+                Picker.Show(i18n, function(code)
+                    if not code then return end
+                    if code == i18n.Get() then return end
+                    pcall(function() i18n.Set(code) end)
+                    RejoinForLanguage()
+                end, { closable = true, preselected = i18n.Get() })
+            end)
+        end
+    end
+
+    -- أزرار كل التابات تظهر فوراً (رخيص)، والمحتوى ينبني بعدها بالترتيب
+    local tabs = {}
+    for _, tabId in ipairs(Cryptic.TabsOrder) do
+        local tabData = Cryptic.Structure[tabId]
+        if tabData then
+            local okTab, tab = pcall(function()
+                return MainWin:CreateTab(TabDisplayName(tabId), TabIcon(tabId))
+            end)
+            if okTab and tab then
+                AttachElements(tab, TAB_ELEMENTS)
+                table.insert(tabs, { id = tabId, data = tabData, tab = tab })
+            else
+                warn("Cryptic Hub: CreateTab failed - " .. tostring(tabId))
+            end
+        end
+    end
+
+    -- بناء المحتوى تاب ورا تاب بخيط واحد: الملفات جاهزة من التحميل المسبق،
+    -- والتنفس بين الملفات يمنع اللاق. أي تاب أو موديول يفشل ما يوقف الباقي.
+    Spawn(function()
+        for _, entry in ipairs(tabs) do
+            local ok, err = pcall(function()
+                if entry.data._isMapTab and entry.data._mapData then
+                    BuildMapTab(entry.tab, entry.data._mapData, UI)
+                elseif entry.id == "target" then
+                    BuildTargetTab(entry.tab, UI)
+                elseif entry.id == "other" then
+                    BuildOtherTab(entry.tab, entry.data, UI)
+                else
+                    RunModules(entry.tab, entry.data.Folder, entry.data.Files, UI)
+                end
+            end)
+            if not ok then
+                warn("Cryptic Hub: tab failed - " .. tostring(entry.id) .. " - " .. tostring(err))
+            end
+        end
+        ReleaseUnused()
+    end)
+end
+
+-- فحص صندوق الرسائل (Inbox)
+local function RunInboxCheck()
+    Spawn(function()
+        local CheckInbox = Import("Modules/Inbox.lua")
+        if type(CheckInbox) == "function" then
+            local ok, err = pcall(CheckInbox, Cryptic.Config)
+            if not ok then warn("Cryptic Hub: inbox error - " .. tostring(err)) end
+        end
+    end)
+end
+
+local function Boot()
+    if not LoadFn then
+        Notify("This executor cannot load remote Lua modules")
+        env.CrypticHub_Booting = false
+        env.CrypticHub_Loaded = false
+        env.CrypticHub_Player = nil
+        env.CrypticHub_StartAt = nil
+        return
+    end
+    -- لو التشغيل التلقائي مفعّل نجهّزه للنقلة الجاية
+    if AutoExecEnabled() then ArmAutoExec() end
+
+    -- نبدأ تحميل كل الملفات بالتوازي من الحين (حتى أثناء اختيار اللغة)
+    ResetForReboot()
+    BuildStructure()
+    Prefetch(CollectPaths())
+
+    RunInboxCheck()
+
+    if not i18n then
+        StartCrypticHub()
+        return
+    end
+
+    local hasSaved = false
+    pcall(function() hasSaved = i18n.HasSaved() == true end)
+    if hasSaved then
+        StartCrypticHub()
+        return
+    end
+
+    local Picker = Import("UI/LanguagePicker.lua")
+    if not Picker then
+        StartCrypticHub()
+        return
+    end
+
+    local okPick = pcall(function()
+        Picker.Show(i18n, function(code)
+            if code then pcall(function() i18n.Set(code) end) end
+            StartCrypticHub()
+        end, { closable = false })
+    end)
+    if not okPick then StartCrypticHub() end
+end
+
+-- نظام الحماية من التشغيل المزدوج
+-- (الجلسة انحجزت فوق؛ هنا نسأل المستخدم بس لو هو شغّل السكربت يدوياً مرة ثانية)
+if RerunRequested then
+    local function DoRerun()
+        if env.CrypticHub_Booting then
+            Notify("Cryptic Hub is still loading, please wait")
+            return
+        end
+        env.CrypticHub_UIStarted = false
+        env.CrypticHub_Booting   = true
+        env.CrypticHub_StartAt   = Now()
+        Boot()
+    end
+
+    local okPrompt = pcall(function()
+        local Bindable = Instance.new("BindableFunction")
+        Bindable.OnInvoke = function(buttonText)
+            if buttonText == T("rerun.yes") then DoRerun() end
+        end
+        StarterGui:SetCore("SendNotification", {
+            Title    = T("rerun.title") .. " ⚠️",
+            Text     = T("rerun.text"),
+            Duration = 15,
+            Button1  = T("rerun.yes"),
+            Button2  = T("rerun.cancel"),
+            Callback = Bindable
+        })
+    end)
+    if not okPrompt then Notify("Cryptic Hub is already running in this session.") end
+elseif env.CrypticHub_Booting then
+    Boot()
 end
