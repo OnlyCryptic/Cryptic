@@ -298,7 +298,7 @@ return function(Tab, UI)
     local function updateCount()
         local n = 0
         for _, m in ipairs(folder():GetChildren()) do if m:FindFirstChildWhichIsA("BasePart") then n = n + 1 end end
-        if countLbl then countLbl.Text = W("count") .. ": " .. n end
+        if countLbl then countLbl.Text = "📦 " .. n end
     end
     local function place()
         if cfg.demolish then cfg.demolish = false newGhost() refreshBar() return end
@@ -328,8 +328,11 @@ return function(Tab, UI)
         refreshBar()
     end
 
-    -- ───────── الواجهة ─────────
-    local BG, BG2, BG3, TXT, ACC, BAD = C(17,19,26), C(28,31,42), C(42,46,62), C(235,238,245), C(0,215,145), C(230,75,85)
+    -- ───────── الواجهة (نفس ستايل نافذة Aim Bot) ─────────
+    local WHITE_, DARK_, ACCENT = C(255,255,255), C(14,14,22), C(130,110,255)
+    local ON, OFF, BAD = C(70,220,130), C(90,90,105), C(215,70,80)
+    local panel, chip, dragInput, dragTarget, dragFrom, posFrom, moved
+    local panelPos, chipPos
     local function make(class, props, parent)
         local o = Instance.new(class)
         for k, v in pairs(props) do o[k] = v end
@@ -337,17 +340,33 @@ return function(Tab, UI)
         return o
     end
     local function round(o, r) make("UICorner", { CornerRadius = UDim.new(0, r or 8) }, o) return o end
-    local function button(parent, text, x, y, w, h, cb, col)
-        local b = round(make("TextButton", { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h),
-            BackgroundColor3 = col or BG3, BorderSizePixel = 0, Text = text, TextColor3 = TXT,
-            Font = Enum.Font.GothamBold, TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd }, parent))
-        b.Activated:Connect(function() cb(b) end)
-        return b
-    end
     local function label(parent, text, x, y, w, h, size)
         return make("TextLabel", { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), BackgroundTransparency = 1,
-            Text = text, TextColor3 = TXT, Font = Enum.Font.GothamMedium, TextSize = size or 10,
+            Text = text, TextColor3 = WHITE_, Font = Enum.Font.GothamMedium, TextSize = size or 11,
             TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, parent)
+    end
+    local function button(parent, text, x, y, w, h, col, alpha)
+        return round(make("TextButton", { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), AutoButtonColor = false,
+            BorderSizePixel = 0, BackgroundColor3 = col or WHITE_, BackgroundTransparency = alpha or (col and 0.3 or 0.92),
+            Text = text, TextColor3 = WHITE_, Font = Enum.Font.GothamBold, TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd }, parent))
+    end
+    -- فقط الإصبع اللي ضغط يحرك النافذة؛ والسحب ما يعتبر ضغطة
+    local function draggable(handle, target)
+        handle.InputBegan:Connect(function(i)
+            if i.UserInputType ~= Enum.UserInputType.Touch and i.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
+            if dragInput and dragInput.UserInputState ~= Enum.UserInputState.End then return end
+            dragInput, dragTarget, dragFrom, moved = i, target, i.Position, false
+            posFrom = Vector2.new(target.Position.X.Offset, target.Position.Y.Offset)
+        end)
+    end
+    local function press(b, fn)
+        draggable(b, panel)
+        b.Activated:Connect(function() if not moved then fn() end end)
+        return b
+    end
+    local function clampTo(o, p)
+        local v, s = gui.AbsoluteSize, o.AbsoluteSize
+        return Vector2.new(math.clamp(p.X, 4, math.max(4, v.X - s.X - 4)), math.clamp(p.Y, 4, math.max(4, v.Y - s.Y - 4)))
     end
 
     local function destroyAll()
@@ -355,183 +374,212 @@ return function(Tab, UI)
         table.clear(conns)
         killGhost()
         if gui then gui:Destroy() gui = nil end
-        cfg.demolish, cfg.lock, cfg.lockCF, countLbl = false, false, nil, nil
+        panel, chip, dragInput, countLbl = nil, nil, nil, nil
+        cfg.demolish, cfg.lock, cfg.lockCF = false, false, nil
     end
 
     local function buildWindow()
         destroyAll()
-        gui = make("ScreenGui", { Name = "CrypticBuild", ResetOnSpawn = false, DisplayOrder = 30, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, nil)
-        if not pcall(function() gui.Parent = (gethui and gethui()) or game:GetService("CoreGui") end) then gui.Parent = lp.PlayerGui end
+        local pg = lp:WaitForChild("PlayerGui")
+        local old = pg:FindFirstChild("CrypticBuild")
+        if old then old:Destroy() end
+        gui = make("ScreenGui", { Name = "CrypticBuild", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 19 }, pg)
 
-        local W_, H_ = 290, 330
-        local win = round(make("Frame", { Position = UDim2.fromOffset(12, 50), Size = UDim2.fromOffset(W_, H_),
-            BackgroundColor3 = BG, BorderSizePixel = 0, Active = true }, gui), 12)
-        make("UIStroke", { Color = ACC, Thickness = 1.4, Transparency = 0.35 }, win)
-        local vp = workspace.CurrentCamera.ViewportSize
-        make("UIScale", { Scale = math.clamp((vp.Y - 70) / H_, 0.6, 1) }, win)
+        local PW, PH, IN = 224, 248, 212
+        panel = round(make("Frame", { Size = UDim2.fromOffset(PW, PH), BackgroundColor3 = DARK_, BackgroundTransparency = 0.25,
+            BorderSizePixel = 0, Active = true }, gui), 12)
+        make("UIStroke", { Color = ACCENT, Transparency = 0.5 }, panel)
+        local scale = make("UIScale", {}, panel)
+        local function placeWindow()
+            if not gui or gui.AbsoluteSize.X < 50 then return end
+            panelPos = clampTo(panel, panelPos or Vector2.new(gui.AbsoluteSize.X - 270, 40))
+            panel.Position = UDim2.fromOffset(panelPos.X, panelPos.Y)
+        end
+        local function fit()
+            if not gui then return end
+            local v = gui.AbsoluteSize
+            if v.Y > 50 then scale.Scale = math.min((v.X - 8) / PW, (v.Y - 8) / PH, v.Y > 650 and 1.3 or 1) end
+            task.defer(placeWindow)
+        end
+        draggable(panel, panel)
 
-        local head = make("Frame", { Size = UDim2.new(1, 0, 0, 32), BackgroundTransparency = 1, Active = true }, win)
-        label(head, "🏗️  " .. H("build_mode"), 10, 0, 140, 32, 12).Font = Enum.Font.GothamBlack
-        countLbl = label(head, "", 154, 0, 96, 32, 10)
-        local body = make("Frame", { Position = UDim2.fromOffset(0, 32), Size = UDim2.fromOffset(W_, H_ - 32), BackgroundTransparency = 1 }, win)
-        button(head, "—", 256, 4, 28, 24, function()
-            body.Visible = not body.Visible
-            win.Size = UDim2.fromOffset(W_, body.Visible and H_ or 32)
+        local head = button(panel, "", 5, 4, PW - 40, 26, nil, 1)
+        label(head, "🏗️ " .. H("build_mode") .. "  ≡", 6, 0, 130, 26, 13)
+        countLbl = label(head, "", 136, 0, 46, 26, 9)
+        draggable(head, panel)
+        local close = button(panel, "X", PW - 33, 5, 28, 24)
+        chip = button(gui, "🏗️", 0, 0, 36, 36, DARK_, 0.25)
+        chip.TextSize, chip.Visible = 18, false
+        make("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = ACCENT, Transparency = 0.3 }, chip)
+        draggable(chip, chip)
+        close.Activated:Connect(function()
+            chipPos = chipPos or panelPos + Vector2.new(PW - 36, 0)
+            panel.Visible, chip.Visible = false, true
+            chip.Position = UDim2.fromOffset(chipPos.X, chipPos.Y)
+        end)
+        chip.Activated:Connect(function()
+            if moved then return end
+            panel.Visible, chip.Visible = true, false
+            placeWindow()
         end)
 
-        local drag, from, start
-        head.InputBegan:Connect(function(i)
-            if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
-                drag, from, start = i, i.Position, win.Position
-            end
-        end)
-        track(UIS.InputChanged:Connect(function(i)
-            if drag and (i == drag or (drag.UserInputType == Enum.UserInputType.MouseButton1 and i.UserInputType == Enum.UserInputType.MouseMovement)) then
-                local d = i.Position - from
-                win.Position = UDim2.fromOffset(start.X.Offset + d.X, start.Y.Offset + d.Y)
-            end
-        end))
-        track(UIS.InputEnded:Connect(function(i)
-            if drag and (i == drag or i.UserInputType == Enum.UserInputType.MouseButton1) then drag = nil end
-        end))
+        local hint = label(panel, "", 8, 222, IN - 4, 23, 9)
+        hint.TextColor3, hint.TextWrapped = C(255,205,100), true
 
-        local function page(visible)
-            local s = make("ScrollingFrame", { Position = UDim2.fromOffset(8, 30), Size = UDim2.fromOffset(274, 154), BackgroundTransparency = 1,
-                BorderSizePixel = 0, ScrollBarThickness = 3, CanvasSize = UDim2.new(), ScrollingDirection = Enum.ScrollingDirection.Y, Visible = visible }, body)
-            return s
+        local pages = {}
+        local function page(name)
+            local f = make("Frame", { Position = UDim2.fromOffset(6, 32), Size = UDim2.fromOffset(IN, 188), BackgroundTransparency = 1, Visible = false }, panel)
+            pages[name] = f
+            return f
         end
-        local blocks, builds = page(true), page(false)
-        local tabA, tabB
-        local cards = {}
-        local function showTab(isBuild)
-            blocks.Visible, builds.Visible = not isBuild, isBuild
-            tabA.BackgroundColor3 = isBuild and BG2 or ACC
-            tabB.BackgroundColor3 = isBuild and ACC or BG2
-            if not isBuild then cfg.kind = nil
-            elseif not cfg.kind then cfg.kind = BUILDS[1] cards[1]:FindFirstChildOfClass("UIStroke").Enabled = true end
-            cfg.lock = false cfg.demolish = false
-            newGhost() refreshBar()
-        end
-        tabA = button(body, "🧱 " .. W("blocks"), 8, 0, 135, 25, function() showTab(false) end)
-        tabB = button(body, "🏠 " .. W("buildings"), 147, 0, 135, 25, function() showTab(true) end)
+        local function open(name) for n, f in pairs(pages) do f.Visible = n == name end end
+        local main, sizes, palette, houses = page("main"), page("sizes"), page("colors"), page("houses")
 
-        -- صفحة المكعبات
-        local shapes = { { "Part", "block", "🟦" }, { "WedgePart", "wedge", "📐" }, { "CornerWedgePart", "corner", "🔺" },
-            { "Cylinder", "cylinder", "🛢️" }, { "Sphere", "sphere", "⚪" }, { "TrussPart", "truss", "🪜" } }
-        local shapeBtns = {}
-        for i, s in ipairs(shapes) do
-            shapeBtns[i] = button(blocks, s[3] .. " " .. H("shape." .. s[2]), ((i-1)%3)*90, math.floor((i-1)/3)*29, 87, 26, function(b)
-                cfg.shape = s[1]
-                for _, o in ipairs(shapeBtns) do o.TextColor3 = TXT end
-                b.TextColor3 = ACC newGhost()
-            end, BG2)
-            if cfg.shape == s[1] then shapeBtns[i].TextColor3 = ACC end
+        -- صف مثل Aim Bot: أيقونة + عنوان + كبسولة القيمة
+        local function row(y, ico, title, fn)
+            local b = button(main, "", 0, y, IN, 26)
+            label(b, ico, 7, 0, 18, 26, 13)
+            label(b, title, 29, 0, 95, 26)
+            local pill = label(b, "", IN - 80, 3, 77, 20, 10)
+            pill.TextXAlignment, pill.BackgroundTransparency, pill.BackgroundColor3 = Enum.TextXAlignment.Center, 0.45, OFF
+            round(pill)
+            press(b, fn)
+            return pill
         end
-        local colors = { C(242,243,243), C(163,162,165), C(27,42,53), C(196,40,28), C(234,118,0), C(245,205,48), C(39,110,60),
-            C(13,105,172), C(107,50,124), C(255,152,220), C(105,64,40), C(0,200,220), C(175,221,255), C(0,220,120) }
-        local marks = {}
-        for i, col in ipairs(colors) do
-            local b = button(blocks, "", ((i-1)%7)*38.5, 62 + math.floor((i-1)/7)*27, 34, 23, function(b)
-                cfg.color = col
-                for _, m in ipairs(marks) do m.Enabled = false end
-                b:FindFirstChildOfClass("UIStroke").Enabled = true newGhost()
-            end, col)
-            marks[i] = make("UIStroke", { Color = ACC, Thickness = 2.5, Enabled = cfg.color == col, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
-        end
+        local function back(parent) press(button(parent, "◀", 0, 0, IN, 22, ACCENT, 0.7), function() open("main") end) end
+
+        local shapes = { { "Part", "block" }, { "WedgePart", "wedge" }, { "CornerWedgePart", "corner" },
+            { "Cylinder", "cylinder" }, { "Sphere", "sphere" }, { "TrussPart", "truss" } }
         local mats = { { M.SmoothPlastic, "plastic" }, { M.Brick, "brick" }, { M.Wood, "wood" }, { M.Metal, "metal" }, { M.Neon, "neon" },
             { M.Glass, "glass" }, { M.Marble, "marble" }, { M.Granite, "granite" }, { M.Ice, "ice" }, { M.Grass, "grass" },
             { M.Sand, "sand" }, { M.DiamondPlate, "diamond" } }
-        local function matName()
-            for i, v in ipairs(mats) do if v[1] == cfg.mat then return "🎨 " .. H("material") .. ":  ‹ " .. H("mat." .. v[2]) .. " ›", i end end
-        end
-        button(blocks, (matName()), 0, 118, 267, 26, function(b)
-            local _, i = matName()
-            cfg.mat = mats[(i % #mats) + 1][1]
-            b.Text = (matName()) newGhost()
-        end, BG2)
-        local function stepper(y, title, key, step, lo, hi)
-            local row = round(make("Frame", { Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(267, 27), BackgroundColor3 = BG2, BorderSizePixel = 0 }, blocks))
-            label(row, title, 8, 0, 130, 27)
-            local val
-            local function set(d) cfg[key] = math.clamp(cfg[key] + d, lo, hi) val.Text = tostring(cfg[key]) newGhost() end
-            button(row, "−", 150, 3, 34, 21, function() set(-step) end)
-            val = label(row, tostring(cfg[key]), 184, 0, 44, 27, 12)
-            val.TextXAlignment = Enum.TextXAlignment.Center
-            button(row, "+", 228, 3, 34, 21, function() set(step) end)
-        end
-        stepper(148, "↔️ " .. H("width"), "x", 1, 1, 50)
-        stepper(178, "↕️ " .. H("height"), "y", 1, 1, 50)
-        stepper(208, "↗️ " .. H("depth"), "z", 1, 1, 50)
-        stepper(238, "#️⃣ " .. W("grid"), "grid", 1, 1, 8)
-        blocks.CanvasSize = UDim2.fromOffset(0, 268)
+        local function indexOf(list, v) for i, e in ipairs(list) do if e[1] == v then return i end end return 1 end
 
-        -- صفحة المباني: صورة 3D مصغرة لكل مبنى
+        local placeBtn = press(button(main, "🔨  " .. H("place"), 0, 0, IN, 30, C(45,170,100), 0.1), place)
+        placeBtn.TextSize = 14
+        local shapePill, colorPill, matPill
+        local function paintRows()
+            shapePill.Text = cfg.kind and W(cfg.kind.key) or H("shape." .. shapes[indexOf(shapes, cfg.shape)][2])
+            colorPill.BackgroundColor3, colorPill.BackgroundTransparency = cfg.color, 0
+            matPill.Text = H("mat." .. mats[indexOf(mats, cfg.mat)][2])
+        end
+        -- أي تعديل على المكعب يرجعنا من المبنى الجاهز للمكعب
+        local function useBlock() cfg.kind, cfg.demolish = nil, false newGhost() paintRows() refreshBar() end
+        shapePill = row(34, "🧊", H("shape"), function()
+            if not cfg.kind then cfg.shape = shapes[(indexOf(shapes, cfg.shape) % #shapes) + 1][1] end
+            useBlock()
+        end)
+        colorPill = row(62, "🎨", H("color"), function() open("colors") end)
+        matPill = row(90, "🧱", H("material"), function() cfg.mat = mats[(indexOf(mats, cfg.mat) % #mats) + 1][1] useBlock() end)
+
+        press(button(main, "🔄 " .. H("rotate"), 0, 118, 69, 26), function()
+            cfg.rot = (cfg.rot + 90) % 360
+            if cfg.lock and cfg.lockCF then cfg.lockCF = cfg.lockCF * CFrame.Angles(0, math.rad(90), 0) end
+        end)
+        press(button(main, "↩️ " .. H("undo"), 71, 118, 69, 26), undo)
+        local demoBtn = press(button(main, "⛏️ " .. H("demolish"), 142, 118, 70, 26), function()
+            cfg.demolish = not cfg.demolish
+            newGhost() refreshBar()
+        end)
+        press(button(main, "📏 " .. H("size"), 0, 148, 105, 24, ACCENT, 0.7), function() open("sizes") end)
+        press(button(main, "🏠 " .. W("buildings"), 107, 148, 105, 24, ACCENT, 0.7), function() open("houses") end)
+
+        -- صفحة المقاس والتحريك
+        back(sizes)
+        local function stepper(y, title, key, lo, hi)
+            local f = round(make("Frame", { Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(IN, 26), BackgroundColor3 = WHITE_,
+                BackgroundTransparency = 0.92, BorderSizePixel = 0 }, sizes))
+            label(f, title, 8, 0, 110, 26)
+            local val = label(f, tostring(cfg[key]), IN - 54, 0, 28, 26)
+            val.TextXAlignment = Enum.TextXAlignment.Center
+            for _, d in ipairs({ { "−", IN - 80, -1 }, { "+", IN - 25, 1 } }) do
+                local b = press(button(f, d[1], d[2], 3, 23, 20, ACCENT, 0.4), function()
+                    cfg[key] = math.clamp(cfg[key] + d[3], lo, hi) val.Text = tostring(cfg[key]) useBlock()
+                end)
+                b.TextSize = 16
+            end
+        end
+        stepper(26, "↔️ " .. H("width"), "x", 1, 50)
+        stepper(54, "↕️ " .. H("height"), "y", 1, 50)
+        stepper(82, "↗️ " .. H("depth"), "z", 1, 50)
+        stepper(110, "#️⃣ " .. W("grid"), "grid", 1, 8)
+        for i, a in ipairs({ { "◀", -1,0,0 }, { "▲", 0,0,-1 }, { "▼", 0,0,1 }, { "▶", 1,0,0 }, { "⬆️", 0,1,0 }, { "⬇️", 0,-1,0 } }) do
+            press(button(sizes, a[1], (i-1)*30.5, 138, 28, 23), function() nudge(a[2], a[3], a[4]) end)
+        end
+        local lockBtn = press(button(sizes, "📌", 184, 138, 28, 23), function()
+            cfg.lockCF = currentCF()
+            cfg.lock = not cfg.lock and cfg.lockCF ~= nil
+            refreshBar()
+        end)
+        local armed = false
+        local clearBtn
+        clearBtn = press(button(sizes, "🗑️ " .. H("clear_all"), 0, 164, IN, 23, BAD, 0.5), function()
+            if not armed then
+                armed = true clearBtn.Text = "⚠️ " .. W("confirm")
+                task.delay(3, function() armed = false if clearBtn.Parent then clearBtn.Text = "🗑️ " .. H("clear_all") end end)
+                return
+            end
+            armed = false clearBtn.Text = "🗑️ " .. H("clear_all")
+            folder():ClearAllChildren() table.clear(history) updateCount()
+        end)
+
+        -- صفحة الألوان
+        back(palette)
+        local colors = { C(242,243,243), C(163,162,165), C(27,42,53), C(196,40,28), C(234,118,0), C(245,205,48), C(39,110,60),
+            C(13,105,172), C(107,50,124), C(255,152,220), C(105,64,40), C(0,200,220), C(175,221,255), C(0,220,120), C(255,0,0), C(0,0,0) }
+        for i, col in ipairs(colors) do
+            press(button(palette, "", ((i-1)%4)*54, 28 + math.floor((i-1)/4)*40, 50, 36, col, 0), function()
+                cfg.color = col useBlock() open("main")
+            end)
+        end
+
+        -- صفحة المباني: صورة 3D لكل مبنى
+        back(houses)
+        local list = make("ScrollingFrame", { Position = UDim2.fromOffset(0, 26), Size = UDim2.fromOffset(IN, 162), BackgroundTransparency = 1,
+            BorderSizePixel = 0, ScrollBarThickness = 3, Active = true, CanvasSize = UDim2.fromOffset(0, math.ceil(#BUILDS / 2) * 82),
+            ScrollingDirection = Enum.ScrollingDirection.Y }, houses)
         for i, def in ipairs(BUILDS) do
-            local card = button(builds, "", ((i-1)%2)*135, math.floor((i-1)/2)*96, 131, 92, function(b)
-                cfg.kind, cfg.lock, cfg.demolish = def, false, false
-                for _, o in ipairs(cards) do o:FindFirstChildOfClass("UIStroke").Enabled = false end
-                b:FindFirstChildOfClass("UIStroke").Enabled = true
-                newGhost() refreshBar()
-            end, BG2)
-            make("UIStroke", { Color = ACC, Thickness = 2, Enabled = cfg.kind == def, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
-            cards[i] = card
-            local view = make("ViewportFrame", { Position = UDim2.fromOffset(4, 3), Size = UDim2.fromOffset(123, 68), BackgroundTransparency = 1,
+            local card = button(list, "", ((i-1)%2)*105, math.floor((i-1)/2)*82, 101, 78)
+            local view = make("ViewportFrame", { Position = UDim2.fromOffset(3, 2), Size = UDim2.fromOffset(95, 58), BackgroundTransparency = 1,
                 Ambient = C(160,160,170), LightColor = C(255,250,235), LightDirection = Vector3.new(-1,-2,1), Active = false }, card)
             local m = Instance.new("Model")
             def.make(m) m.Parent = view
             local cf, size = m:GetBoundingBox()
             local cam = make("Camera", { FieldOfView = 30 }, view)
-            local dist = size.Magnitude * 1.55
-            cam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(0.7, 0.55, -1).Unit * dist, cf.Position)
+            cam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(0.7, 0.55, -1).Unit * size.Magnitude * 1.55, cf.Position)
             view.CurrentCamera = cam
-            label(card, W(def.key), 4, 72, 123, 17).TextXAlignment = Enum.TextXAlignment.Center
+            label(card, W(def.key), 3, 60, 95, 16, 10).TextXAlignment = Enum.TextXAlignment.Center
+            -- بدون سحب النافذة هنا عشان القائمة تتمرر
+            card.Activated:Connect(function()
+                cfg.kind, cfg.lock, cfg.demolish = def, false, false
+                newGhost() paintRows() refreshBar() open("main")
+            end)
         end
-        builds.CanvasSize = UDim2.fromOffset(0, math.ceil(#BUILDS / 2) * 96)
-
-        -- أزرار التحكم الثابتة
-        local arrows = { { "◀", -1,0,0 }, { "▲", 0,0,-1 }, { "▼", 0,0,1 }, { "▶", 1,0,0 }, { "⤒", 0,1,0 }, { "⤓", 0,-1,0 } }
-        for i, a in ipairs(arrows) do
-            button(body, a[1], 8 + (i-1)*39, 188, 36, 23, function() nudge(a[2], a[3], a[4]) end, BG2)
-        end
-        local lockBtn = button(body, "📌", 242, 188, 40, 23, function()
-            cfg.lockCF = currentCF()
-            cfg.lock = not cfg.lock and cfg.lockCF ~= nil
-            refreshBar()
-        end, BG2)
-        local placeBtn = button(body, "🔨  " .. H("place"), 8, 215, 182, 34, place, ACC)
-        placeBtn.TextSize = 13
-        button(body, "🔄 " .. H("rotate"), 194, 215, 88, 34, function()
-            cfg.rot = (cfg.rot + 90) % 360
-            if cfg.lock and cfg.lockCF then cfg.lockCF = cfg.lockCF * CFrame.Angles(0, math.rad(90), 0) end
-        end)
-        local demoBtn
-        button(body, "↩️ " .. H("undo"), 8, 253, 88, 26, undo)
-        demoBtn = button(body, "⛏️ " .. H("demolish"), 100, 253, 90, 26, function()
-            cfg.demolish = not cfg.demolish
-            newGhost() refreshBar()
-        end)
-        local armed = false
-        button(body, "🗑️ " .. H("clear_all"), 194, 253, 88, 26, function(b)
-            if not armed then
-                armed = true b.Text = "⚠️ " .. W("confirm")
-                task.delay(3, function() armed = false if b.Parent then b.Text = "🗑️ " .. H("clear_all") end end)
-                return
-            end
-            armed = false b.Text = "🗑️ " .. H("clear_all")
-            folder():ClearAllChildren() table.clear(history) updateCount()
-        end)
-        local hint = label(body, "", 8, 280, 274, 16, 9)
-        hint.TextXAlignment = Enum.TextXAlignment.Center
 
         refreshBar = function()
-            demoBtn.BackgroundColor3 = cfg.demolish and BAD or BG3
-            lockBtn.BackgroundColor3 = cfg.lock and ACC or BG2
+            demoBtn.BackgroundColor3, demoBtn.BackgroundTransparency = cfg.demolish and BAD or WHITE_, cfg.demolish and 0.2 or 0.92
+            lockBtn.BackgroundColor3, lockBtn.BackgroundTransparency = cfg.lock and ON or WHITE_, cfg.lock and 0.4 or 0.92
             lockBtn.Text = cfg.lock and "🔒" or "📌"
             hint.Text = cfg.demolish and W("dtip") or (cfg.lock and ("🔒 " .. W("lock")) or W("tip"))
         end
-        showTab(cfg.kind ~= nil)
-        updateCount()
 
+        open("main")
+        paintRows() refreshBar() updateCount() newGhost()
+
+        track(gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit))
+        track(UIS.InputChanged:Connect(function(i)
+            local d = dragInput
+            if not d or not dragTarget then return end
+            local mouse = d.UserInputType == Enum.UserInputType.MouseButton1 and i.UserInputType == Enum.UserInputType.MouseMovement
+            if i ~= d and not mouse then return end
+            local delta = i.Position - dragFrom
+            if delta.Magnitude > 8 then moved = true end
+            if not moved then return end
+            local p = clampTo(dragTarget, posFrom + Vector2.new(delta.X, delta.Y))
+            if dragTarget == chip then chipPos = p else panelPos = p end
+            dragTarget.Position = UDim2.fromOffset(p.X, p.Y)
+        end))
+        track(UIS.InputEnded:Connect(function(i) if i == dragInput then dragInput = nil end end))
         track(RunService.RenderStepped:Connect(function()
             if ghost then
                 local cf = currentCF()
@@ -556,6 +604,7 @@ return function(Tab, UI)
             local hit = workspace:Raycast(ray.Origin, ray.Direction * 500, rp)
             if hit then hit.Instance:Destroy() updateCount() end
         end))
+        task.delay(0.1, fit)
     end
 
     getgenv().CrypticBuildCleanup = destroyAll
