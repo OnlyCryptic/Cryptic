@@ -8,31 +8,106 @@ return function(Tab, UI)
     local getgenv = getgenv or function() return _G end
     local i18n = getgenv().CrypticI18n
 
-    -- ───────── الترجمات الجديدة (الباقي من مفاتيح الهب other.build.*) ─────────
-    local KEYS = { "blocks","buildings","lock","confirm","house","villa","castle","tower","pagoda","bridge","cabin","fountain","tip","dtip","count","grid" }
+    -- ───────── الترجمات الجديدة (كل نصوص النافذة من هنا، 21 لغة) ─────────
+    local KEYS = { "blocks","buildings","lock","confirm","house","villa","castle","tower","pagoda","bridge","cabin","fountain","tip","dtip","count","grid","move","up","down","step","follow" }
     local L = {
-        en="Blocks|Buildings|Lock|Sure?|House|Modern villa|Castle|Watchtower|Pagoda|Bridge|Log cabin|Fountain|Aim with the camera, then press Place|Tap your part to remove it|Placed|Grid step",
-        ar="مكعبات|مباني|تثبيت|متأكد؟|بيت|فيلا حديثة|قلعة|برج مراقبة|معبد ياباني|جسر|كوخ خشبي|نافورة|وجّه الكاميرا ثم اضغط وضع|المس القطعة لهدمها|الموضوعة|خطوة الشبكة",
-        ru="Блоки|Здания|Фиксация|Точно?|Дом|Вилла|Замок|Вышка|Пагода|Мост|Хижина|Фонтан|Наведите камеру и нажмите «Поставить»|Коснитесь своей детали|Размещено|Шаг сетки",
-        pt="Blocos|Construções|Travar|Certeza?|Casa|Vila moderna|Castelo|Torre|Pagode|Ponte|Cabana|Fonte|Aponte a câmera e coloque|Toque na sua peça para remover|Colocados|Passo da grade",
-        es="Bloques|Edificios|Fijar|¿Seguro?|Casa|Villa moderna|Castillo|Atalaya|Pagoda|Puente|Cabaña|Fuente|Apunta con la cámara y coloca|Toca tu pieza para quitarla|Colocados|Paso de rejilla",
-        fr="Blocs|Bâtiments|Bloquer|Sûr ?|Maison|Villa moderne|Château|Tour de guet|Pagode|Pont|Cabane|Fontaine|Visez avec la caméra puis placez|Touchez votre pièce pour l'enlever|Placés|Pas de grille",
-        id="Balok|Bangunan|Kunci|Yakin?|Rumah|Vila modern|Kastil|Menara|Pagoda|Jembatan|Pondok|Air mancur|Arahkan kamera lalu pasang|Ketuk bagianmu untuk menghapus|Terpasang|Langkah grid",
-        tr="Bloklar|Yapılar|Sabitle|Emin misin?|Ev|Modern villa|Kale|Gözetleme kulesi|Pagoda|Köprü|Kulübe|Çeşme|Kamerayla nişan al, sonra yerleştir|Kaldırmak için parçana dokun|Yerleştirilen|Izgara adımı",
-        hi="ब्लॉक|इमारतें|लॉक|पक्का?|घर|आधुनिक विला|किला|निगरानी टावर|पगोडा|पुल|लकड़ी की झोपड़ी|फव्वारा|कैमरा घुमाएँ, फिर रखें|हटाने के लिए अपना हिस्सा छुएँ|रखे गए|ग्रिड स्टेप",
-        de="Blöcke|Gebäude|Fixieren|Sicher?|Haus|Moderne Villa|Burg|Wachturm|Pagode|Brücke|Blockhütte|Brunnen|Mit der Kamera zielen, dann setzen|Eigenes Teil antippen zum Entfernen|Platziert|Rasterschritt",
-        uk="Блоки|Будівлі|Зафіксувати|Точно?|Будинок|Вілла|Замок|Вежа|Пагода|Міст|Хатина|Фонтан|Наведіть камеру й поставте|Торкніться своєї деталі|Розміщено|Крок сітки",
-        it="Blocchi|Edifici|Blocca|Sicuro?|Casa|Villa moderna|Castello|Torre|Pagoda|Ponte|Baita|Fontana|Punta la camera e piazza|Tocca un tuo pezzo per rimuoverlo|Piazzati|Passo griglia",
-        vi="Khối|Công trình|Khóa|Chắc chứ?|Nhà|Biệt thự|Lâu đài|Tháp canh|Chùa|Cầu|Nhà gỗ|Đài phun nước|Hướng camera rồi đặt|Chạm vào khối của bạn để xóa|Đã đặt|Bước lưới",
-        th="บล็อก|อาคาร|ล็อก|แน่ใจ?|บ้าน|วิลล่า|ปราสาท|หอสังเกตการณ์|เจดีย์|สะพาน|กระท่อมไม้|น้ำพุ|หันกล้องแล้วกดวาง|แตะชิ้นของคุณเพื่อลบ|วางแล้ว|ระยะกริด",
-        zh="方块|建筑|锁定|确定？|房屋|现代别墅|城堡|瞭望塔|宝塔|桥|木屋|喷泉|用镜头瞄准后放置|点击自己的方块拆除|已放置|网格步长",
-        ko="블록|건물|고정|확실해요?|집|현대식 빌라|성|망루|탑|다리|통나무집|분수|카메라로 조준 후 설치|내 블록을 눌러 제거|설치됨|격자 간격",
-        fil="Mga bloke|Mga gusali|I-lock|Sigurado?|Bahay|Modernong villa|Kastilyo|Tore|Pagoda|Tulay|Kubo|Fountain|Itutok ang camera saka ilagay|I-tap ang iyong piyesa para alisin|Nailagay|Hakbang ng grid",
-        ja="ブロック|建物|固定|本当に？|家|モダンな別荘|城|見張り塔|五重塔|橋|ログハウス|噴水|カメラで狙って設置|自分のパーツをタップして削除|設置数|グリッド幅",
-        pl="Bloki|Budowle|Zablokuj|Na pewno?|Dom|Nowoczesna willa|Zamek|Wieża|Pagoda|Most|Chata|Fontanna|Wyceluj kamerą i postaw|Dotknij swojej części, by usunąć|Postawione|Skok siatki",
-        tw="方塊|建築|鎖定|確定？|房屋|現代別墅|城堡|瞭望塔|寶塔|橋|木屋|噴泉|用鏡頭瞄準後放置|點擊自己的方塊拆除|已放置|網格步長",
-        nl="Blokken|Gebouwen|Vastzetten|Zeker?|Huis|Moderne villa|Kasteel|Uitkijktoren|Pagode|Brug|Blokhut|Fontein|Richt met de camera en plaats|Tik op je onderdeel om te slopen|Geplaatst|Rasterstap",
+        en="Blocks|Buildings|Lock|Sure?|House|Modern villa|Castle|Watchtower|Pagoda|Bridge|Log cabin|Fountain|Aim with the camera, then press Place|Tap your part to remove it|Placed|Grid step|Move|Up|Down|Step|Follow",
+        ar="مكعبات|مباني|تثبيت|متأكد؟|بيت|فيلا حديثة|قلعة|برج مراقبة|معبد ياباني|جسر|كوخ خشبي|نافورة|وجّه الكاميرا ثم اضغط وضع|المس القطعة لهدمها|الموضوعة|خطوة الشبكة|تحريك المكان|فوق|تحت|الخطوة|تتبع",
+        ru="Блоки|Здания|Фиксация|Точно?|Дом|Вилла|Замок|Вышка|Пагода|Мост|Хижина|Фонтан|Наведите камеру и нажмите «Поставить»|Коснитесь своей детали|Размещено|Шаг сетки|Сдвинуть|Вверх|Вниз|Шаг|Следить",
+        pt="Blocos|Construções|Travar|Certeza?|Casa|Vila moderna|Castelo|Torre|Pagode|Ponte|Cabana|Fonte|Aponte a câmera e coloque|Toque na sua peça para remover|Colocados|Passo da grade|Mover|Subir|Descer|Passo|Seguir",
+        es="Bloques|Edificios|Fijar|¿Seguro?|Casa|Villa moderna|Castillo|Atalaya|Pagoda|Puente|Cabaña|Fuente|Apunta con la cámara y coloca|Toca tu pieza para quitarla|Colocados|Paso de rejilla|Mover|Subir|Bajar|Paso|Seguir",
+        fr="Blocs|Bâtiments|Bloquer|Sûr ?|Maison|Villa moderne|Château|Tour de guet|Pagode|Pont|Cabane|Fontaine|Visez avec la caméra puis placez|Touchez votre pièce pour l'enlever|Placés|Pas de grille|Déplacer|Haut|Bas|Pas|Suivre",
+        id="Balok|Bangunan|Kunci|Yakin?|Rumah|Vila modern|Kastil|Menara|Pagoda|Jembatan|Pondok|Air mancur|Arahkan kamera lalu pasang|Ketuk bagianmu untuk menghapus|Terpasang|Langkah grid|Geser|Naik|Turun|Langkah|Ikuti",
+        tr="Bloklar|Yapılar|Sabitle|Emin misin?|Ev|Modern villa|Kale|Gözetleme kulesi|Pagoda|Köprü|Kulübe|Çeşme|Kamerayla nişan al, sonra yerleştir|Kaldırmak için parçana dokun|Yerleştirilen|Izgara adımı|Taşı|Yukarı|Aşağı|Adım|Takip",
+        hi="ब्लॉक|इमारतें|लॉक|पक्का?|घर|आधुनिक विला|किला|निगरानी टावर|पगोडा|पुल|लकड़ी की झोपड़ी|फव्वारा|कैमरा घुमाएँ, फिर रखें|हटाने के लिए अपना हिस्सा छुएँ|रखे गए|ग्रिड स्टेप|खिसकाएँ|ऊपर|नीचे|कदम|साथ चलें",
+        de="Blöcke|Gebäude|Fixieren|Sicher?|Haus|Moderne Villa|Burg|Wachturm|Pagode|Brücke|Blockhütte|Brunnen|Mit der Kamera zielen, dann setzen|Eigenes Teil antippen zum Entfernen|Platziert|Rasterschritt|Verschieben|Hoch|Runter|Schritt|Folgen",
+        uk="Блоки|Будівлі|Зафіксувати|Точно?|Будинок|Вілла|Замок|Вежа|Пагода|Міст|Хатина|Фонтан|Наведіть камеру й поставте|Торкніться своєї деталі|Розміщено|Крок сітки|Зсунути|Вгору|Вниз|Крок|Стежити",
+        it="Blocchi|Edifici|Blocca|Sicuro?|Casa|Villa moderna|Castello|Torre|Pagoda|Ponte|Baita|Fontana|Punta la camera e piazza|Tocca un tuo pezzo per rimuoverlo|Piazzati|Passo griglia|Sposta|Su|Giù|Passo|Segui",
+        vi="Khối|Công trình|Khóa|Chắc chứ?|Nhà|Biệt thự|Lâu đài|Tháp canh|Chùa|Cầu|Nhà gỗ|Đài phun nước|Hướng camera rồi đặt|Chạm vào khối của bạn để xóa|Đã đặt|Bước lưới|Di chuyển|Lên|Xuống|Bước|Theo",
+        th="บล็อก|อาคาร|ล็อก|แน่ใจ?|บ้าน|วิลล่า|ปราสาท|หอสังเกตการณ์|เจดีย์|สะพาน|กระท่อมไม้|น้ำพุ|หันกล้องแล้วกดวาง|แตะชิ้นของคุณเพื่อลบ|วางแล้ว|ระยะกริด|เลื่อน|ขึ้น|ลง|ระยะ|ตาม",
+        zh="方块|建筑|锁定|确定？|房屋|现代别墅|城堡|瞭望塔|宝塔|桥|木屋|喷泉|用镜头瞄准后放置|点击自己的方块拆除|已放置|网格步长|移动位置|上|下|步长|跟随",
+        ko="블록|건물|고정|확실해요?|집|현대식 빌라|성|망루|탑|다리|통나무집|분수|카메라로 조준 후 설치|내 블록을 눌러 제거|설치됨|격자 간격|위치 이동|위|아래|간격|따라가기",
+        fil="Mga bloke|Mga gusali|I-lock|Sigurado?|Bahay|Modernong villa|Kastilyo|Tore|Pagoda|Tulay|Kubo|Fountain|Itutok ang camera saka ilagay|I-tap ang iyong piyesa para alisin|Nailagay|Hakbang ng grid|Igalaw|Taas|Baba|Hakbang|Sundan",
+        ja="ブロック|建物|固定|本当に？|家|モダンな別荘|城|見張り塔|五重塔|橋|ログハウス|噴水|カメラで狙って設置|自分のパーツをタップして削除|設置数|グリッド幅|位置調整|上|下|移動幅|追従",
+        pl="Bloki|Budowle|Zablokuj|Na pewno?|Dom|Nowoczesna willa|Zamek|Wieża|Pagoda|Most|Chata|Fontanna|Wyceluj kamerą i postaw|Dotknij swojej części, by usunąć|Postawione|Skok siatki|Przesuń|W górę|W dół|Krok|Śledź",
+        tw="方塊|建築|鎖定|確定？|房屋|現代別墅|城堡|瞭望塔|寶塔|橋|木屋|噴泉|用鏡頭瞄準後放置|點擊自己的方塊拆除|已放置|網格步長|移動位置|上|下|步長|跟隨",
+        nl="Blokken|Gebouwen|Vastzetten|Zeker?|Huis|Moderne villa|Kasteel|Uitkijktoren|Pagode|Brug|Blokhut|Fontein|Richt met de camera en plaats|Tik op je onderdeel om te slopen|Geplaatst|Rasterstap|Verplaatsen|Omhoog|Omlaag|Stap|Volgen",
     }
+    local L2 = {
+        en="Build mode|Place|Rotate|Undo|Remove|Clear all|Shape|Color|Material|Width|Height|Depth|Size|Cube|Slope|Corner|Cylinder|Ball|Ladder|Plastic|Brick|Wood|Metal|Neon|Glass|Marble|Granite|Ice|Grass|Sand|Steel plate",
+        ar="وضع البناء|ضع|تدوير|تراجع|هدم|مسح الكل|الشكل|اللون|المادة|العرض|الارتفاع|العمق|المقاس|مكعب|مائل|زاوية|أسطوانة|كرة|سلم|بلاستيك|طوب|خشب|معدن|نيون|زجاج|رخام|جرانيت|جليد|عشب|رمل|صفيح",
+        ru="Стройка|Поставить|Повернуть|Отменить|Убрать|Очистить всё|Форма|Цвет|Материал|Ширина|Высота|Глубина|Размер|Куб|Клин|Угол|Цилиндр|Шар|Лестница|Пластик|Кирпич|Дерево|Металл|Неон|Стекло|Мрамор|Гранит|Лёд|Трава|Песок|Рифлёный лист",
+        pt="Modo construção|Colocar|Girar|Desfazer|Remover|Limpar tudo|Forma|Cor|Material|Largura|Altura|Profundidade|Tamanho|Cubo|Rampa|Canto|Cilindro|Esfera|Escada|Plástico|Tijolo|Madeira|Metal|Neon|Vidro|Mármore|Granito|Gelo|Grama|Areia|Chapa",
+        es="Modo construir|Colocar|Girar|Deshacer|Quitar|Borrar todo|Forma|Color|Material|Ancho|Altura|Fondo|Tamaño|Cubo|Rampa|Esquina|Cilindro|Esfera|Escalera|Plástico|Ladrillo|Madera|Metal|Neón|Vidrio|Mármol|Granito|Hielo|Césped|Arena|Chapa",
+        fr="Mode construction|Placer|Tourner|Annuler|Enlever|Tout effacer|Forme|Couleur|Matière|Largeur|Hauteur|Profondeur|Taille|Cube|Pente|Coin|Cylindre|Boule|Échelle|Plastique|Brique|Bois|Métal|Néon|Verre|Marbre|Granit|Glace|Herbe|Sable|Tôle",
+        id="Mode bangun|Pasang|Putar|Urungkan|Hapus|Hapus semua|Bentuk|Warna|Bahan|Lebar|Tinggi|Dalam|Ukuran|Kubus|Miring|Sudut|Silinder|Bola|Tangga|Plastik|Bata|Kayu|Logam|Neon|Kaca|Marmer|Granit|Es|Rumput|Pasir|Pelat baja",
+        tr="İnşa modu|Yerleştir|Döndür|Geri al|Kaldır|Hepsini sil|Şekil|Renk|Malzeme|Genişlik|Yükseklik|Derinlik|Boyut|Küp|Eğim|Köşe|Silindir|Top|Merdiven|Plastik|Tuğla|Ahşap|Metal|Neon|Cam|Mermer|Granit|Buz|Çim|Kum|Çelik levha",
+        hi="निर्माण मोड|रखें|घुमाएँ|पूर्ववत|हटाएँ|सब मिटाएँ|आकार|रंग|सामग्री|चौड़ाई|ऊँचाई|गहराई|नाप|घन|ढलान|कोना|बेलन|गेंद|सीढ़ी|प्लास्टिक|ईंट|लकड़ी|धातु|नियॉन|काँच|संगमरमर|ग्रेनाइट|बर्फ़|घास|रेत|लोहे की चादर",
+        de="Baumodus|Setzen|Drehen|Zurück|Entfernen|Alles löschen|Form|Farbe|Material|Breite|Höhe|Tiefe|Größe|Würfel|Schräge|Ecke|Zylinder|Kugel|Leiter|Plastik|Ziegel|Holz|Metall|Neon|Glas|Marmor|Granit|Eis|Gras|Sand|Riffelblech",
+        uk="Будівництво|Поставити|Повернути|Скасувати|Прибрати|Очистити все|Форма|Колір|Матеріал|Ширина|Висота|Глибина|Розмір|Куб|Клин|Кут|Циліндр|Куля|Драбина|Пластик|Цегла|Дерево|Метал|Неон|Скло|Мармур|Граніт|Лід|Трава|Пісок|Рифлений лист",
+        it="Modalità costruzione|Piazza|Ruota|Annulla|Rimuovi|Cancella tutto|Forma|Colore|Materiale|Larghezza|Altezza|Profondità|Misura|Cubo|Rampa|Angolo|Cilindro|Sfera|Scala|Plastica|Mattone|Legno|Metallo|Neon|Vetro|Marmo|Granito|Ghiaccio|Erba|Sabbia|Lamiera",
+        vi="Chế độ xây|Đặt|Xoay|Hoàn tác|Xóa|Xóa tất cả|Hình dạng|Màu|Chất liệu|Rộng|Cao|Sâu|Kích thước|Khối vuông|Dốc|Góc|Trụ|Cầu|Thang|Nhựa|Gạch|Gỗ|Kim loại|Neon|Kính|Cẩm thạch|Đá hoa cương|Băng|Cỏ|Cát|Tấm thép",
+        th="โหมดสร้าง|วาง|หมุน|ย้อนกลับ|ลบ|ล้างทั้งหมด|รูปทรง|สี|วัสดุ|กว้าง|สูง|ลึก|ขนาด|ลูกบาศก์|ทางลาด|มุม|ทรงกระบอก|ทรงกลม|บันได|พลาสติก|อิฐ|ไม้|โลหะ|นีออน|กระจก|หินอ่อน|หินแกรนิต|น้ำแข็ง|หญ้า|ทราย|แผ่นเหล็ก",
+        zh="建造模式|放置|旋转|撤销|拆除|全部清除|形状|颜色|材质|宽度|高度|深度|尺寸|方块|斜面|斜角|圆柱|球体|梯子|塑料|砖|木头|金属|霓虹|玻璃|大理石|花岗岩|冰|草|沙|钢板",
+        ko="건축 모드|설치|회전|되돌리기|제거|모두 삭제|모양|색상|재질|너비|높이|깊이|크기|정육면체|경사|모서리|원기둥|공|사다리|플라스틱|벽돌|나무|금속|네온|유리|대리석|화강암|얼음|잔디|모래|철판",
+        fil="Build mode|Ilagay|Ikutin|I-undo|Alisin|Burahin lahat|Hugis|Kulay|Materyal|Lapad|Taas|Lalim|Sukat|Kubo|Pahilig|Kanto|Silindro|Bola|Hagdan|Plastik|Brick|Kahoy|Metal|Neon|Salamin|Marmol|Granite|Yelo|Damo|Buhangin|Bakal",
+        ja="建築モード|設置|回転|元に戻す|削除|全消去|形|色|素材|幅|高さ|奥行き|サイズ|立方体|斜面|角|円柱|球|はしご|プラスチック|レンガ|木|金属|ネオン|ガラス|大理石|花崗岩|氷|草|砂|鉄板",
+        pl="Tryb budowy|Postaw|Obróć|Cofnij|Usuń|Wyczyść|Kształt|Kolor|Materiał|Szerokość|Wysokość|Głębokość|Rozmiar|Sześcian|Skos|Narożnik|Walec|Kula|Drabina|Plastik|Cegła|Drewno|Metal|Neon|Szkło|Marmur|Granit|Lód|Trawa|Piasek|Blacha",
+        tw="建造模式|放置|旋轉|復原|拆除|全部清除|形狀|顏色|材質|寬度|高度|深度|尺寸|方塊|斜面|斜角|圓柱|球體|梯子|塑膠|磚|木頭|金屬|霓虹|玻璃|大理石|花崗岩|冰|草|沙|鋼板",
+        nl="Bouwmodus|Plaatsen|Draaien|Terug|Slopen|Alles wissen|Vorm|Kleur|Materiaal|Breedte|Hoogte|Diepte|Maat|Kubus|Helling|Hoek|Cilinder|Bol|Ladder|Plastic|Baksteen|Hout|Metaal|Neon|Glas|Marmer|Graniet|IJs|Gras|Zand|Staalplaat",
+    }
+    for w in ("build_mode place rotate undo demolish clear_all shape color material width height depth size block wedge corner cylinder sphere truss plastic brick wood metal neon glass marble granite ice grass sand diamond"):gmatch("%S+") do KEYS[#KEYS + 1] = w end
+    for lang, line in pairs(L2) do L[lang] = L[lang] .. "|" .. line end
+    local L3 = {
+        en="Restore what you built here before?|Yes, restore|No, start new|Restoring...",
+        ar="هل تريد استعادة ما بنيته مسبقاً؟|نعم، استعد|لا، ابدأ من جديد|جاري الاستعادة...",
+        ru="Восстановить то, что вы строили здесь?|Да, вернуть|Нет, заново|Восстановление...",
+        pt="Restaurar o que você construiu aqui?|Sim, restaurar|Não, começar do zero|Restaurando...",
+        es="¿Restaurar lo que construiste aquí?|Sí, restaurar|No, empezar de nuevo|Restaurando...",
+        fr="Restaurer ce que vous avez construit ici ?|Oui, restaurer|Non, recommencer|Restauration...",
+        id="Pulihkan bangunanmu sebelumnya di sini?|Ya, pulihkan|Tidak, mulai baru|Memulihkan...",
+        tr="Burada önceden yaptıkların geri gelsin mi?|Evet, geri getir|Hayır, yeni başla|Geri getiriliyor...",
+        hi="पहले यहाँ बनाया हुआ वापस लाएँ?|हाँ, लाएँ|नहीं, नया शुरू करें|वापस ला रहे हैं...",
+        de="Deine früheren Bauten hier wiederherstellen?|Ja, wiederherstellen|Nein, neu anfangen|Wird geladen...",
+        uk="Відновити те, що ви тут будували?|Так, відновити|Ні, почати заново|Відновлення...",
+        it="Ripristinare ciò che hai costruito qui?|Sì, ripristina|No, ricomincia|Ripristino...",
+        vi="Khôi phục những gì bạn đã xây ở đây?|Có, khôi phục|Không, làm mới|Đang khôi phục...",
+        th="กู้คืนสิ่งที่เคยสร้างไว้ที่นี่ไหม?|ใช่ กู้คืน|ไม่ เริ่มใหม่|กำลังกู้คืน...",
+        zh="要恢复你之前在这里建的东西吗？|是，恢复|否，重新开始|正在恢复...",
+        ko="여기에 지었던 것을 복원할까요?|네, 복원|아니요, 새로 시작|복원 중...",
+        fil="Ibalik ang dati mong itinayo rito?|Oo, ibalik|Hindi, magsimula ulit|Ibinabalik...",
+        ja="以前ここで作ったものを復元しますか？|はい、復元|いいえ、新しく作る|復元中...",
+        pl="Przywrócić to, co tu zbudowałeś?|Tak, przywróć|Nie, od nowa|Przywracanie...",
+        tw="要復原你之前在這裡蓋的東西嗎？|是，復原|否，重新開始|正在復原...",
+        nl="Terughalen wat je hier eerder bouwde?|Ja, terughalen|Nee, opnieuw beginnen|Bezig met laden...",
+    }
+    for w in ("ask yes no loading"):gmatch("%S+") do KEYS[#KEYS + 1] = w end
+    for lang, line in pairs(L3) do L[lang] = L[lang] .. "|" .. line end
+    local L4 = {
+        en="Players|Share my builds|Show others|Nobody is building yet|Sharing is not set up",
+        ar="اللاعبين|مشاركة بناياتي|إظهار الآخرين|ما في أحد يبني الآن|المشاركة غير مفعلة",
+        ru="Игроки|Делиться постройками|Показывать чужие|Пока никто не строит|Общий доступ не настроен",
+        pt="Jogadores|Compartilhar|Mostrar outros|Ninguém construindo|Compartilhamento não configurado",
+        es="Jugadores|Compartir lo mío|Ver a otros|Nadie construye aún|Compartir no configurado",
+        fr="Joueurs|Partager les miens|Voir les autres|Personne ne construit|Partage non configuré",
+        id="Pemain|Bagikan bangunanku|Tampilkan lainnya|Belum ada yang membangun|Berbagi belum diatur",
+        tr="Oyuncular|Yapılarımı paylaş|Diğerlerini göster|Henüz inşa eden yok|Paylaşım ayarlanmadı",
+        hi="खिलाड़ी|मेरा निर्माण साझा करें|दूसरों का दिखाएँ|अभी कोई नहीं बना रहा|साझा करना सेट नहीं है",
+        de="Spieler|Meine Bauten teilen|Andere zeigen|Noch baut niemand|Teilen nicht eingerichtet",
+        uk="Гравці|Ділитися моїми|Показувати інших|Ще ніхто не будує|Спільний доступ не налаштовано",
+        it="Giocatori|Condividi i miei|Mostra altri|Nessuno sta costruendo|Condivisione non impostata",
+        vi="Người chơi|Chia sẻ của tôi|Hiện của người khác|Chưa ai xây|Chưa cài đặt chia sẻ",
+        th="ผู้เล่น|แชร์สิ่งที่ฉันสร้าง|แสดงของคนอื่น|ยังไม่มีใครสร้าง|ยังไม่ได้ตั้งค่าการแชร์",
+        zh="玩家|分享我的建筑|显示他人|还没有人在建造|未设置分享",
+        ko="플레이어|내 건축 공유|다른 사람 보기|아직 짓는 사람 없음|공유가 설정되지 않음",
+        fil="Mga player|Ibahagi ang akin|Ipakita ang iba|Wala pang nagtatayo|Hindi naka-set up ang pagbabahagi",
+        ja="プレイヤー|自分の建築を共有|他の人を表示|まだ誰も建てていません|共有が未設定です",
+        pl="Gracze|Udostępniaj moje|Pokazuj innych|Nikt jeszcze nie buduje|Udostępnianie nieustawione",
+        tw="玩家|分享我的建築|顯示他人|還沒有人在建造|未設定分享",
+        nl="Spelers|Mijn bouwsels delen|Anderen tonen|Nog niemand bouwt|Delen niet ingesteld",
+    }
+    for w in ("players share showothers nobody nodb"):gmatch("%S+") do KEYS[#KEYS + 1] = w end
+    for lang, line in pairs(L4) do L[lang] = L[lang] .. "|" .. line end
     local EN = {}
     do local n = 0 for s in (L.en .. "|"):gmatch("([^|]*)|") do n = n + 1 EN[KEYS[n]] = s end end
     if i18n and i18n.Register then
@@ -44,13 +119,13 @@ return function(Tab, UI)
     end
     local function T(k) return (i18n and i18n.T and i18n.T(k)) or k end
     local function W(k) local v = T("build4." .. k) return v ~= "build4." .. k and v or EN[k] end
-    local function H(k) return T("other.build." .. k) end
+    local function H(k) return W((k:gsub("^shape%.", ""):gsub("^mat%.", ""))) end
 
     -- ───────── الحالة ─────────
     if getgenv().CrypticBuildCleanup then pcall(getgenv().CrypticBuildCleanup) end
     local folderName = "CrypticBuild_" .. lp.UserId
     local cfg = { shape = "Part", color = Color3.fromRGB(163,162,165), mat = Enum.Material.SmoothPlastic,
-        x = 4, y = 4, z = 4, grid = 2, rot = 0, kind = nil, lock = false, lockCF = nil, demolish = false }
+        x = 4, y = 4, z = 4, grid = 2, rot = 0, kind = nil, lock = false, lockCF = nil, step = 1, demolish = false }
     local history, conns = {}, {}
     local gui, ghost, countLbl, refreshBar
     local function track(c) conns[#conns + 1] = c return c end
@@ -236,7 +311,7 @@ return function(Tab, UI)
     local function killGhost() if ghost then ghost:Destroy() ghost = nil end end
     local function newGhost()
         killGhost()
-        if not gui or cfg.demolish then return end
+        if not gui or cfg.demolish or cfg.asking then return end
         ghost = makeModel()
         for _, p in ipairs(ghost:GetDescendants()) do
             if p:IsA("BasePart") then
@@ -300,6 +375,265 @@ return function(Tab, UI)
         for _, m in ipairs(folder():GetChildren()) do if m:FindFirstChildWhichIsA("BasePart") then n = n + 1 end end
         if countLbl then countLbl.Text = "📦 " .. n end
     end
+
+    -- ───────── الحفظ: Cryptic/Builds/<PlaceId>.json (ملف لكل ماب) ─────────
+    local Http = game:GetService("HttpService")
+    local SAVE_DIR = "Cryptic/Builds"
+    local SAVE_FILE = SAVE_DIR .. "/" .. tostring(game.PlaceId) .. ".json"
+    local canSave = writefile and readfile and isfile and makefolder and isfolder and true or false
+    local pendingData, saveQueued
+    local CLASSES = { Part = true, WedgePart = true, CornerWedgePart = true, TrussPart = true }
+
+    local function serialize()
+        local models = {}
+        for _, m in ipairs(folder():GetChildren()) do
+            local list = {}
+            for _, o in ipairs(m:GetDescendants()) do
+                if o:IsA("BasePart") and CLASSES[o.ClassName] then
+                    local mesh = o:FindFirstChildOfClass("CylinderMesh") and "C" or (o:FindFirstChildOfClass("SpecialMesh") and "S") or ""
+                    local function r3(t) for i = 1, #t do t[i] = math.floor(t[i] * 1000 + 0.5) / 1000 end return t end
+                    list[#list + 1] = { o.ClassName, r3({ o.Size.X, o.Size.Y, o.Size.Z }), r3({ o.CFrame:GetComponents() }),
+                        r3({ o.Color.R, o.Color.G, o.Color.B }), o.Material.Name, o.Transparency, mesh }
+                end
+            end
+            if #list > 0 then models[#models + 1] = list end
+        end
+        return models
+    end
+    -- ───────── مشاركة البنايات عبر Firebase Realtime Database ─────────
+    -- حط رابط قاعدتك هنا، مثل: https://xxxx-default-rtdb.firebaseio.com
+    local DB_URL = getgenv().CrypticBuildDB or ""
+    DB_URL = DB_URL:gsub("/+$", "")
+    local TTL, BEAT, MAX_PARTS = 45, 15, 3000 -- سقف الأجزاء يحمي جهازك من بيانات مخربة
+    local httpReq = (syn and syn.request) or (http and http.request) or http_request or request or (fluxus and fluxus.request)
+    local online = DB_URL ~= "" and httpReq ~= nil
+    local room = tostring(game.PlaceId) .. "/" .. (game.JobId ~= "" and game.JobId or "studio")
+    local myId = tostring(lp.UserId)
+
+    local function api(method, path, body)
+        if not online then return false end
+        local ok, res = pcall(httpReq, { Url = DB_URL .. "/cbuild/" .. path .. ".json", Method = method,
+            Headers = { ["Content-Type"] = "application/json" }, Body = body and Http:JSONEncode(body) or nil })
+        if not (ok and type(res) == "table" and tonumber(res.StatusCode) == 200) then return false end
+        if method ~= "GET" then return true end
+        local good, data = pcall(Http.JSONDecode, Http, res.Body)
+        if good then return true, data end
+        return false
+    end
+
+    -- يتأكد إن البيانات الجاية من الشبكة سليمة قبل ما يبني منها
+    local function sanitize(models)
+        local out, total = {}, 0
+        local function nums(t, n, limit)
+            if type(t) ~= "table" or #t ~= n then return false end
+            for i = 1, n do
+                local v = t[i]
+                if type(v) ~= "number" or v ~= v or math.abs(v) > limit then return false end
+            end
+            return true
+        end
+        if type(models) ~= "table" then return out end
+        for _, list in ipairs(models) do
+            local clean = {}
+            for _, d in ipairs(type(list) == "table" and list or {}) do
+                if total >= MAX_PARTS then break end
+                if type(d) == "table" and CLASSES[d[1]] and nums(d[2], 3, 512) and nums(d[3], 12, 1e5) and nums(d[4], 3, 1)
+                    and type(d[5]) == "string" and type(d[6]) == "number" then
+                    clean[#clean + 1] = d
+                    total = total + 1
+                end
+            end
+            if #clean > 0 then out[#out + 1] = clean end
+        end
+        return out
+    end
+
+    local net = getgenv().CrypticBuildNet
+    if net then net.alive = false end -- نسخة قديمة من السكربت: توقف وتنظف
+    net = { alive = true, on = false, share = true, show = true, dirty = false, others = {}, listeners = {} }
+    getgenv().CrypticBuildNet = net
+
+    local sharedFolder
+    local function removeOther(uid)
+        local o = net.others[uid]
+        if o and o.folder then o.folder:Destroy() end
+        net.others[uid] = nil
+    end
+    local function renderOther(uid, player, models)
+        if not (sharedFolder and sharedFolder.Parent) then
+            sharedFolder = Instance.new("Folder") sharedFolder.Name = "CrypticShared" sharedFolder.Parent = workspace
+        end
+        local o = net.others[uid]
+        if o.folder then o.folder:Destroy() end
+        local f = Instance.new("Folder") f.Name = uid f.Parent = sharedFolder
+        o.folder, o.models = f, models
+        local first
+        local made = 0
+        for _, list in ipairs(models) do
+            local m = Instance.new("Model")
+            for _, d in ipairs(list) do
+                pcall(function()
+                    local part = mk(m, d[1], Vector3.new(table.unpack(d[2])), CFrame.new(table.unpack(d[3])),
+                        Color3.new(table.unpack(d[4])), Enum.Material[d[5]], d[6])
+                    if d[7] == "C" then Instance.new("CylinderMesh", part)
+                    elseif d[7] == "S" then Instance.new("SpecialMesh", part).MeshType = Enum.MeshType.Sphere end
+                    first = first or part
+                end)
+                made = made + 1
+                if made % 200 == 0 then task.wait() end
+            end
+            m.Parent = f
+        end
+        if first then -- اسم صاحب البناء (من اللعبة نفسها، مو من قاعدة البيانات)
+            local bb = Instance.new("BillboardGui")
+            bb.Size, bb.StudsOffset, bb.AlwaysOnTop, bb.MaxDistance = UDim2.fromOffset(140, 22), Vector3.new(0, 8, 0), false, 150
+            local tag = Instance.new("TextLabel", bb)
+            tag.Size, tag.BackgroundTransparency, tag.Text = UDim2.fromScale(1, 1), 1, "🏗️ " .. player.DisplayName
+            tag.TextColor3, tag.Font, tag.TextSize, tag.TextStrokeTransparency = Color3.fromRGB(150, 230, 255), Enum.Font.GothamBold, 13, 0.3
+            bb.Parent = first
+        end
+    end
+
+    local function changed() for fn in pairs(net.listeners) do pcall(fn) end end
+
+    local function startNet()
+        if not online then return end
+        -- الإرسال: حلقة وحدة عشان ما يتسابق الحذف مع الرفع
+        task.spawn(function()
+            local published, lastBeat, rev = false, 0, 0
+            while net.alive do
+                pcall(function()
+                    local want = net.on and net.share
+                    if not want then
+                        if published and api("DELETE", "index/" .. room .. "/" .. myId) then
+                            api("DELETE", "data/" .. room .. "/" .. myId)
+                            published = false
+                        end
+                        return
+                    end
+                    local now = workspace:GetServerTimeNow()
+                    if net.dirty or not published then
+                        net.dirty = false
+                        rev = math.floor(now * 1000)
+                        if api("PUT", "data/" .. room .. "/" .. myId, { d = Http:JSONEncode(serialize()) })
+                            and api("PUT", "index/" .. room .. "/" .. myId, { t = now, v = rev }) then
+                            published, lastBeat = true, now
+                        else
+                            net.dirty = true
+                        end
+                    elseif now - lastBeat >= BEAT then
+                        if api("PUT", "index/" .. room .. "/" .. myId, { t = now, v = rev }) then lastBeat = now end
+                    end
+                end)
+                task.wait(1.5)
+            end
+            if published then api("DELETE", "index/" .. room .. "/" .. myId) api("DELETE", "data/" .. room .. "/" .. myId) end
+        end)
+        -- الاستقبال: يشتغل حتى لو توغلك طافي
+        task.spawn(function()
+            while net.alive do
+                local busy = false
+                pcall(function()
+                    if not net.show or #Players:GetPlayers() < 2 then
+                        for uid in pairs(net.others) do removeOther(uid) end
+                        return
+                    end
+                    local ok, index = api("GET", "index/" .. room)
+                    if not ok then return end
+                    index = type(index) == "table" and index or {}
+                    local seen, now = {}, workspace:GetServerTimeNow()
+                    for uid, info in pairs(index) do
+                        local player = tonumber(uid) and Players:GetPlayerByUserId(tonumber(uid))
+                        if uid ~= myId and player and type(info) == "table" and type(info.t) == "number" and now - info.t < TTL then
+                            seen[uid], busy = true, true
+                            local o = net.others[uid]
+                            if not o or o.v ~= info.v or not (o.folder and o.folder.Parent) then
+                                local got, body = api("GET", "data/" .. room .. "/" .. uid)
+                                if got and type(body) == "table" and type(body.d) == "string" and #body.d < 2e6 then
+                                    local good, models = pcall(Http.JSONDecode, Http, body.d)
+                                    if good and net.alive then
+                                        net.others[uid] = o or {}
+                                        net.others[uid].v, net.others[uid].player = info.v, player
+                                        renderOther(uid, player, sanitize(models))
+                                    end
+                                end
+                            end
+                        end
+                    end
+                    for uid in pairs(net.others) do if not seen[uid] then removeOther(uid) end end
+                    changed()
+                end)
+                task.wait(busy and 3 or 8)
+            end
+            for uid in pairs(net.others) do removeOther(uid) end
+            if sharedFolder then sharedFolder:Destroy() end
+        end)
+        -- لاعب طلع من السيرفر: ننظف بياناته
+        local leaving
+        leaving = Players.PlayerRemoving:Connect(function(p)
+            if not net.alive then leaving:Disconnect() return end
+            local uid = tostring(p.UserId)
+            if net.others[uid] then
+                removeOther(uid)
+                task.spawn(function() api("DELETE", "index/" .. room .. "/" .. uid) api("DELETE", "data/" .. room .. "/" .. uid) end)
+            end
+        end)
+    end
+
+    local function flushSave()
+        if not (canSave and pendingData) then return end
+        local data = pendingData
+        pendingData = nil
+        local ok, err = pcall(function()
+            if not isfolder("Cryptic") then makefolder("Cryptic") end
+            if not isfolder(SAVE_DIR) then makefolder(SAVE_DIR) end
+            if #data == 0 and delfile then
+                if isfile(SAVE_FILE) then delfile(SAVE_FILE) end
+            else
+                writefile(SAVE_FILE, Http:JSONEncode({ v = 1, models = data }))
+            end
+        end)
+        if not ok then warn("[CrypticBuild] save: " .. tostring(err)) end
+    end
+    local function queueSave()
+        net.dirty = true
+        if not canSave then return end
+        pendingData = serialize() -- نلتقط الحالة الآن، والكتابة بعد لحظة
+        if saveQueued then return end
+        saveQueued = true
+        task.delay(0.5, function() saveQueued = false flushSave() end)
+    end
+    local function loadSave()
+        if not canSave then return nil end
+        local ok, data = pcall(function()
+            if not isfile(SAVE_FILE) then return nil end
+            local raw = readfile(SAVE_FILE)
+            local good, t = pcall(Http.JSONDecode, Http, raw)
+            if not good then writefile(SAVE_FILE .. ".bak", raw) return nil end -- ملف تالف: نحتفظ بنسخة منه
+            return t
+        end)
+        if ok and type(data) == "table" and type(data.models) == "table" and #data.models > 0 then return data.models end
+        return nil
+    end
+    local function restore(models)
+        local made = 0
+        for _, list in ipairs(models) do
+            local m = Instance.new("Model")
+            for _, d in ipairs(list) do
+                pcall(function()
+                    if not CLASSES[d[1]] then return end
+                    local part = mk(m, d[1], Vector3.new(table.unpack(d[2])), CFrame.new(table.unpack(d[3])),
+                        Color3.new(table.unpack(d[4])), Enum.Material[d[5]], d[6])
+                    if d[7] == "C" then Instance.new("CylinderMesh", part)
+                    elseif d[7] == "S" then Instance.new("SpecialMesh", part).MeshType = Enum.MeshType.Sphere end
+                end)
+                made = made + 1
+                if made % 200 == 0 then task.wait() end -- بدون تعليق للعبة
+            end
+            m.Parent = folder()
+            history[#history + 1] = m
+        end
+    end
     local function place()
         if cfg.demolish then cfg.demolish = false newGhost() refreshBar() return end
         local cf = currentCF()
@@ -309,11 +643,12 @@ return function(Tab, UI)
         m.Parent = folder()
         history[#history + 1] = m
         updateCount()
+        queueSave()
     end
     local function undo()
         while #history > 0 do
             local m = table.remove(history)
-            if m.Parent and m:FindFirstChildWhichIsA("BasePart") then m:Destroy() break end
+            if m.Parent and m:FindFirstChildWhichIsA("BasePart") then m:Destroy() queueSave() break end
         end
         updateCount()
     end
@@ -323,7 +658,7 @@ return function(Tab, UI)
         if not cfg.lockCF then return end
         cfg.lock = true
         local yaw = math.rad(snap(math.deg(math.atan2(-cam.CFrame.LookVector.X, -cam.CFrame.LookVector.Z)), 90))
-        local move = CFrame.Angles(0, yaw, 0):VectorToWorldSpace(Vector3.new(dx, dy, dz)) * cfg.grid
+        local move = CFrame.Angles(0, yaw, 0):VectorToWorldSpace(Vector3.new(dx, dy, dz)) * cfg.step
         cfg.lockCF = cfg.lockCF + move
         refreshBar()
     end
@@ -339,16 +674,22 @@ return function(Tab, UI)
         o.Parent = parent
         return o
     end
+    local function fitText(o, max)
+        o.TextScaled = true
+        local c = o:FindFirstChildOfClass("UITextSizeConstraint") or make("UITextSizeConstraint", { MinTextSize = 7 }, o)
+        c.MaxTextSize = max
+        return o
+    end
     local function round(o, r) make("UICorner", { CornerRadius = UDim.new(0, r or 8) }, o) return o end
     local function label(parent, text, x, y, w, h, size)
-        return make("TextLabel", { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), BackgroundTransparency = 1,
+        return fitText(make("TextLabel", { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), BackgroundTransparency = 1,
             Text = text, TextColor3 = WHITE_, Font = Enum.Font.GothamMedium, TextSize = size or 11,
-            TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, parent)
+            TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, parent), size or 11)
     end
     local function button(parent, text, x, y, w, h, col, alpha)
-        return round(make("TextButton", { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), AutoButtonColor = false,
+        return fitText(round(make("TextButton", { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), AutoButtonColor = false,
             BorderSizePixel = 0, BackgroundColor3 = col or WHITE_, BackgroundTransparency = alpha or (col and 0.3 or 0.92),
-            Text = text, TextColor3 = WHITE_, Font = Enum.Font.GothamBold, TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd }, parent))
+            Text = text, TextColor3 = WHITE_, Font = Enum.Font.GothamBold, TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd }, parent)), 11)
     end
     -- فقط الإصبع اللي ضغط يحرك النافذة؛ والسحب ما يعتبر ضغطة
     local function draggable(handle, target)
@@ -375,7 +716,8 @@ return function(Tab, UI)
         killGhost()
         if gui then gui:Destroy() gui = nil end
         panel, chip, dragInput, countLbl = nil, nil, nil, nil
-        cfg.demolish, cfg.lock, cfg.lockCF = false, false, nil
+        cfg.demolish, cfg.lock, cfg.lockCF, cfg.asking = false, false, nil, false
+        flushSave()
     end
 
     local function buildWindow()
@@ -385,7 +727,7 @@ return function(Tab, UI)
         if old then old:Destroy() end
         gui = make("ScreenGui", { Name = "CrypticBuild", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 19 }, pg)
 
-        local PW, PH, IN = 224, 248, 212
+        local PW, PH, IN = 224, 258, 212
         panel = round(make("Frame", { Size = UDim2.fromOffset(PW, PH), BackgroundColor3 = DARK_, BackgroundTransparency = 0.25,
             BorderSizePixel = 0, Active = true }, gui), 12)
         make("UIStroke", { Color = ACCENT, Transparency = 0.5 }, panel)
@@ -409,7 +751,8 @@ return function(Tab, UI)
         draggable(head, panel)
         local close = button(panel, "X", PW - 33, 5, 28, 24)
         chip = button(gui, "🏗️", 0, 0, 36, 36, DARK_, 0.25)
-        chip.TextSize, chip.Visible = 18, false
+        fitText(chip, 18)
+        chip.Visible = false
         make("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Color = ACCENT, Transparency = 0.3 }, chip)
         draggable(chip, chip)
         close.Activated:Connect(function()
@@ -423,17 +766,18 @@ return function(Tab, UI)
             placeWindow()
         end)
 
-        local hint = label(panel, "", 8, 222, IN - 4, 23, 9)
+        local hint = label(panel, "", 8, 232, IN - 4, 23, 9)
         hint.TextColor3, hint.TextWrapped = C(255,205,100), true
 
         local pages = {}
         local function page(name)
-            local f = make("Frame", { Position = UDim2.fromOffset(6, 32), Size = UDim2.fromOffset(IN, 188), BackgroundTransparency = 1, Visible = false }, panel)
+            local f = make("Frame", { Position = UDim2.fromOffset(6, 32), Size = UDim2.fromOffset(IN, 198), BackgroundTransparency = 1, Visible = false }, panel)
             pages[name] = f
             return f
         end
         local function open(name) for n, f in pairs(pages) do f.Visible = n == name end end
         local main, sizes, palette, houses = page("main"), page("sizes"), page("colors"), page("houses")
+        local mover = page("move")
 
         -- صف مثل Aim Bot: أيقونة + عنوان + كبسولة القيمة
         local function row(y, ico, title, fn)
@@ -456,10 +800,10 @@ return function(Tab, UI)
         local function indexOf(list, v) for i, e in ipairs(list) do if e[1] == v then return i end end return 1 end
 
         local placeBtn = press(button(main, "🔨  " .. H("place"), 0, 0, IN, 30, C(45,170,100), 0.1), place)
-        placeBtn.TextSize = 14
+        fitText(placeBtn, 14)
         local shapePill, colorPill, matPill
         local function paintRows()
-            shapePill.Text = cfg.kind and W(cfg.kind.key) or H("shape." .. shapes[indexOf(shapes, cfg.shape)][2])
+            shapePill.Text = cfg.kind and (cfg.kind.title or W(cfg.kind.key)) or H("shape." .. shapes[indexOf(shapes, cfg.shape)][2])
             colorPill.BackgroundColor3, colorPill.BackgroundTransparency = cfg.color, 0
             matPill.Text = H("mat." .. mats[indexOf(mats, cfg.mat)][2])
         end
@@ -483,6 +827,8 @@ return function(Tab, UI)
         end)
         press(button(main, "📏 " .. H("size"), 0, 148, 105, 24, ACCENT, 0.7), function() open("sizes") end)
         press(button(main, "🏠 " .. W("buildings"), 107, 148, 105, 24, ACCENT, 0.7), function() open("houses") end)
+        press(button(main, "🎮 " .. W("move"), 0, 174, 105, 24, ON, 0.6), function() open("move") end)
+        press(button(main, "👥 " .. W("players"), 107, 174, 105, 24, ON, 0.6), function() open("players") end)
 
         -- صفحة المقاس والتحريك
         back(sizes)
@@ -496,32 +842,112 @@ return function(Tab, UI)
                 local b = press(button(f, d[1], d[2], 3, 23, 20, ACCENT, 0.4), function()
                     cfg[key] = math.clamp(cfg[key] + d[3], lo, hi) val.Text = tostring(cfg[key]) useBlock()
                 end)
-                b.TextSize = 16
+                fitText(b, 16)
             end
         end
         stepper(26, "↔️ " .. H("width"), "x", 1, 50)
         stepper(54, "↕️ " .. H("height"), "y", 1, 50)
         stepper(82, "↗️ " .. H("depth"), "z", 1, 50)
         stepper(110, "#️⃣ " .. W("grid"), "grid", 1, 8)
-        for i, a in ipairs({ { "◀", -1,0,0 }, { "▲", 0,0,-1 }, { "▼", 0,0,1 }, { "▶", 1,0,0 }, { "⬆️", 0,1,0 }, { "⬇️", 0,-1,0 } }) do
-            press(button(sizes, a[1], (i-1)*30.5, 138, 28, 23), function() nudge(a[2], a[3], a[4]) end)
-        end
-        local lockBtn = press(button(sizes, "📌", 184, 138, 28, 23), function()
-            cfg.lockCF = currentCF()
-            cfg.lock = not cfg.lock and cfg.lockCF ~= nil
-            refreshBar()
-        end)
         local armed = false
         local clearBtn
-        clearBtn = press(button(sizes, "🗑️ " .. H("clear_all"), 0, 164, IN, 23, BAD, 0.5), function()
+        clearBtn = press(button(sizes, "🗑️ " .. H("clear_all"), 0, 142, IN, 26, BAD, 0.5), function()
             if not armed then
                 armed = true clearBtn.Text = "⚠️ " .. W("confirm")
                 task.delay(3, function() armed = false if clearBtn.Parent then clearBtn.Text = "🗑️ " .. H("clear_all") end end)
                 return
             end
             armed = false clearBtn.Text = "🗑️ " .. H("clear_all")
-            folder():ClearAllChildren() table.clear(history) updateCount()
+            folder():ClearAllChildren() table.clear(history) updateCount() queueSave()
         end)
+
+        -- صفحة التحريك: 8 اتجاهات + فوق وتحت
+        back(mover)
+        local function big(text, x, y, w, h, col, alpha, fn)
+            local b = press(button(mover, text, x, y, w, h, col, alpha), fn)
+            fitText(b, 13)
+            return b
+        end
+        local pad = { { "↖️", -1, -1 }, { "⬆️", 0, -1 }, { "↗️", 1, -1 },
+                      { "⬅️", -1, 0 },  { "🎯", 0, 0 },  { "➡️", 1, 0 },
+                      { "↙️", -1, 1 },  { "⬇️", 0, 1 },  { "↘️", 1, 1 } }
+        local lockBtn
+        for i, a in ipairs(pad) do
+            local x, y = ((i-1)%3)*43, 26 + math.floor((i-1)/3)*36
+            if a[2] == 0 and a[3] == 0 then
+                -- الزر الأوسط: يرجع المعاينة تتبع الكاميرا
+                lockBtn = big("🎯", x, y, 41, 34, ACCENT, 0.6, function() cfg.lock, cfg.lockCF = false, nil refreshBar() end)
+            else
+                big(a[1], x, y, 41, 34, nil, nil, function() nudge(a[2], 0, a[3]) end)
+            end
+        end
+        big("🔼 " .. W("up"), 132, 26, 80, 34, ON, 0.6, function() nudge(0, 1, 0) end)
+        big("🔽 " .. W("down"), 132, 62, 80, 34, BAD, 0.6, function() nudge(0, -1, 0) end)
+        big("🔄 " .. H("rotate"), 132, 98, 80, 34, nil, nil, function()
+            cfg.rot = (cfg.rot + 90) % 360
+            if cfg.lock and cfg.lockCF then cfg.lockCF = cfg.lockCF * CFrame.Angles(0, math.rad(90), 0) end
+        end)
+        local steps = { 0.5, 1, 2, 4, 8 }
+        local stepBtn
+        stepBtn = big(W("step") .. ":  " .. cfg.step, 0, 136, IN, 26, nil, nil, function()
+            cfg.step = steps[(table.find(steps, cfg.step) or 0) % #steps + 1]
+            stepBtn.Text = W("step") .. ":  " .. cfg.step
+        end)
+        big("🔨  " .. H("place"), 0, 166, IN, 30, C(45,170,100), 0.1, place)
+
+        -- صفحة اللاعبين: مين يبني، ونسخ بنايته كقالب تحطه وين ما تبي
+        local people = page("players")
+        back(people)
+        local function toggleRow(y, key, field)
+            local b = press(button(people, "", 0, y, IN, 24), function() end)
+            local function paint() b.Text = (net[field] and "✅ " or "❌ ") .. W(key) end
+            b.Activated:Connect(function() if not moved then net[field] = not net[field] net.dirty = true paint() end end)
+            paint()
+        end
+        toggleRow(26, "share", "share")
+        toggleRow(52, "showothers", "show")
+        local peopleList = make("ScrollingFrame", { Position = UDim2.fromOffset(0, 80), Size = UDim2.fromOffset(IN, 108), BackgroundTransparency = 1,
+            BorderSizePixel = 0, ScrollBarThickness = 3, Active = true, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y }, people)
+        make("UIListLayout", { Padding = UDim.new(0, 3) }, peopleList)
+        local function copyBuild(o)
+            local parts = {}
+            local lo, hi = Vector3.one * 1e6, -Vector3.one * 1e6
+            for _, d in ipairs(o.folder:GetDescendants()) do
+                if d:IsA("BasePart") then
+                    local half = d.CFrame:VectorToWorldSpace(d.Size / 2):Abs()
+                    lo, hi = lo:Min(d.Position - half), hi:Max(d.Position + half)
+                    parts[#parts + 1] = d:Clone()
+                end
+            end
+            if #parts == 0 then return end
+            local base = Vector3.new((lo.X + hi.X) / 2, lo.Y, (lo.Z + hi.Z) / 2)
+            for _, c in ipairs(parts) do
+                c.CFrame = c.CFrame - base
+                for _, g in ipairs(c:GetChildren()) do if g:IsA("BillboardGui") then g:Destroy() end end
+            end
+            cfg.kind = { title = "📋 " .. o.player.DisplayName, make = function(m) for _, c in ipairs(parts) do c:Clone().Parent = m end end }
+            cfg.lock, cfg.demolish = false, false
+            newGhost() paintRows() refreshBar() open("main")
+        end
+        local shown = ""
+        local function refreshPeople()
+            if not peopleList.Parent then return end
+            local sig = ""
+            for uid in pairs(net.others) do sig = sig .. uid .. ";" end
+            if sig == shown and #peopleList:GetChildren() > 1 then return end
+            shown = sig
+            for _, c in ipairs(peopleList:GetChildren()) do if not c:IsA("UIListLayout") then c:Destroy() end end
+            for _, o in pairs(net.others) do
+                local b = button(peopleList, "📋 " .. o.player.DisplayName, 0, 0, IN - 6, 26, ACCENT, 0.7)
+                b.Activated:Connect(function() if o.folder and o.folder.Parent then copyBuild(o) end end)
+            end
+            if next(net.others) == nil then
+                label(peopleList, online and W("nobody") or W("nodb"), 0, 0, IN - 6, 26).TextXAlignment = Enum.TextXAlignment.Center
+            end
+        end
+        table.clear(net.listeners)
+        net.listeners[refreshPeople] = true
+        refreshPeople()
 
         -- صفحة الألوان
         back(palette)
@@ -558,12 +984,30 @@ return function(Tab, UI)
 
         refreshBar = function()
             demoBtn.BackgroundColor3, demoBtn.BackgroundTransparency = cfg.demolish and BAD or WHITE_, cfg.demolish and 0.2 or 0.92
-            lockBtn.BackgroundColor3, lockBtn.BackgroundTransparency = cfg.lock and ON or WHITE_, cfg.lock and 0.4 or 0.92
-            lockBtn.Text = cfg.lock and "🔒" or "📌"
-            hint.Text = cfg.demolish and W("dtip") or (cfg.lock and ("🔒 " .. W("lock")) or W("tip"))
+            lockBtn.BackgroundColor3, lockBtn.BackgroundTransparency = cfg.lock and ON or ACCENT, cfg.lock and 0.2 or 0.6
+            hint.Text = cfg.demolish and W("dtip") or (cfg.lock and ("🔒 " .. W("lock") .. "   🎯 = " .. W("follow")) or W("tip"))
         end
 
-        open("main")
+        -- سؤال الاستعادة: يظهر لو فيه حفظ لهذا الماب وما في شي مبني حالياً
+        local saved = #serialize() == 0 and loadSave() or nil
+        if saved then
+            local ask = page("ask")
+            local msg = label(ask, "💾 " .. W("ask"), 8, 12, IN - 16, 64, 15)
+            msg.TextWrapped, msg.TextXAlignment = true, Enum.TextXAlignment.Center
+            local busy = false
+            local function answer(yes)
+                if busy then return end
+                busy = true
+                if yes then msg.Text = "⏳ " .. W("loading") restore(saved) net.dirty = true end
+                if not (gui and ask.Parent) then return end -- انطفى التوغل أثناء الاستعادة
+                cfg.asking = false
+                open("main") updateCount() newGhost()
+            end
+            press(button(ask, "✅ " .. W("yes"), 0, 92, IN, 36, C(45,170,100), 0.1), function() answer(true) end)
+            press(button(ask, "🆕 " .. W("no"), 0, 134, IN, 32, ACCENT, 0.6), function() answer(false) end)
+        end
+        cfg.asking = saved ~= nil
+        open(saved and "ask" or "main")
         paintRows() refreshBar() updateCount() newGhost()
 
         track(gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit))
@@ -602,7 +1046,7 @@ return function(Tab, UI)
             rp.FilterType = Enum.RaycastFilterType.Include
             rp.FilterDescendantsInstances = { folder() }
             local hit = workspace:Raycast(ray.Origin, ray.Direction * 500, rp)
-            if hit then hit.Instance:Destroy() updateCount() end
+            if hit then hit.Instance:Destroy() updateCount() queueSave() end
         end))
         task.delay(0.1, fit)
     end
@@ -613,12 +1057,14 @@ return function(Tab, UI)
     local hub = game:GetService("CoreGui"):FindFirstChild("CrypticHub_V8_Premium")
     if hub then
         hub.AncestryChanged:Connect(function(_, parent)
-            if not parent then destroyAll() folder():Destroy() end
+            if not parent then net.alive = false destroyAll() folder():Destroy() end
         end)
     end
 
     -- ═══════════ التوغل الوحيد في الهب ═══════════
+    startNet() -- مشاهدة بنايات الآخرين تبدأ حتى بدون تشغيل التوغل
     Tab:AddToggle(H("build_mode"), function(on)
+        net.on, net.dirty = on and true or false, true
         if on then
             local ok, err = pcall(buildWindow)
             if not ok then warn("[CrypticBuild] " .. tostring(err)) destroyAll() end
