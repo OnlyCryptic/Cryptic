@@ -969,10 +969,8 @@ end
 
 local function BuildOtherTab(tab, data, UI)
     RunModules(tab, data.Folder, OTHER_LIST, UI)
-
-    local buildTab = MakeOpen(tab, T("other.build.tab"), "🏗️") or tab
-    RunSimple(buildTab, "Other", {"build"}, UI)
-    pcall(function() tab:AddLine() end)
+    -- البناء: توغل مباشر في التاب (مثل aimbot) بدون كرت Open
+    RunModules(tab, data.Folder, {"build"}, UI)
 end
 
 -- ============================================================
