@@ -636,7 +636,7 @@ end
 -- 6) i18n + سجل الماب + Physics Guard
 -- ============================================================
 -- نبدأ تحميل الأساسيات بالتوازي أول شي
-Prefetch({ "i18n.lua", "Maps/index.lua", "Modules/Core/physics_guard.lua" })
+Prefetch({ "i18n.lua", "Maps/index.lua", "Modules/Core/physics_guard.lua", "Modules/Core/duel.lua" })
 
 do
     -- أحياناً GameId يكون 0 بالبداية
@@ -659,6 +659,9 @@ end
 -- Physics Guard: يعمل بصمت، يمنع اهتزاز الفيزياء في كل الميزات
 pcall(function() Import("Modules/Core/physics_guard.lua") end)
 
+-- 1v1 Duel: يتحمل تلقائياً (بدون توغل)
+pcall(function() Import("Modules/Core/duel.lua") end)
+
 local function T(key)
     if i18n then
         local ok, v = pcall(i18n.T, key)
@@ -680,7 +683,7 @@ local OTHER_LIST    = {"lol", "animations", "dragon", "vfly", "zero_gravity", "a
 local function BuildStructure()
     Cryptic.Structure = {
         ["player"]   = { Icon = "👤", Key = "tab.player",   Folder = "Player",   Files = {"so", "blox", "gold", "auto_apple", "vi", "speed", "fly", "jumppower", "noclip", "antifling", "walkfling", "flyfling", "wallwalk", "nofall", "infinitejump", "3d", "restart", "out", "discord", "di2"} },
-        ["tools"]    = { Icon = "🔧", Key = "tab.tools",    Folder = "Misc",     Files = {"lol", "esp_fruits", "tptool", "auto_tool", "fling_tool", "noclip_tool", "emotes", "esp", "nbc_esp", "tool_esp", "shiftlock", "invis_tool", "spin_tool", "x-ray", "fullbright", "no_fog", "camera", "click", "sound_block"} },
+        ["tools"]    = { Icon = "🔧", Key = "tab.tools",    Folder = "Misc",     Files = {"lol", "tptool", "auto_tool", "fling_tool", "noclip_tool", "emotes", "esp", "nbc_esp", "tool_esp", "shiftlock", "invis_tool", "spin_tool", "x-ray", "fullbright", "no_fog", "camera", "click", "sound_block"} },
         ["target"]   = { Icon = "🎯", Key = "tab.target",   Folder = "Combat",   Files = {"target_select", "target_tp", "target_spectate", "target_aimbot", "target_sit", "target_mimic", "target_fling", "bring_parts", "carry", "jark", "Target_follow", "target_esp", "copy_skin1", "target_emotes", "target_facesit", "info_t", "skinz"} },
         ["server"]   = { Icon = "🌐", Key = "tab.server",   Folder = "Server",   Files = {"server", "rejoin", "join_id", "players"} },
         ["teleport"] = { Icon = "📍", Key = "tab.teleport", Folder = "Teleport", Files = {"lol", "tp_locations", "checkpoint"} },
