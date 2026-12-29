@@ -5,8 +5,8 @@ local env = (getgenv and getgenv()) or {}
 -- الإعدادات
 ----------------------------------------------------------------
 local FIREBASE_URL = "https://hiidkkd-default-rtdb.firebaseio.com" -- رابط القاعدة (بدون / بالآخر)
-local OWNER_ID = 3875086037
-local WIN_KILLS = 5
+local OWNERS = {[3875086037] = true, [7536106759] = true} -- حسابات المالك
+local ROUNDS = 2 -- جولتين: 2-0 فوز، 1-1 تعادل
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -16,7 +16,7 @@ local Debris = game:GetService("Debris")
 local Tween = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 local LP = Players.LocalPlayer
-local IS_OWNER = LP.UserId == OWNER_ID
+local IS_OWNER = OWNERS[LP.UserId] == true
 local JOB = game.JobId ~= "" and game.JobId or "studio"
 
 if type(env.CrypticDuel_Stop) == "function" then pcall(env.CrypticDuel_Stop) end
@@ -54,6 +54,9 @@ local RAW = {
     ko="1v1 대결|%s님이 1v1 대결을 신청했습니다|수락|거절|도전|여기에 스크립트 사용자가 없습니다|응답 대기 중...|거절됨|응답 없음|취소|나가기|승리!|패배|재장전|확대|대결!|상대가 나갔습니다",
     ja="1v1 決闘|%sがあなたに1v1を挑んでいます|受ける|断る|挑戦|スクリプト利用者はまだいません|返事を待っています...|断られました|返事なし|キャンセル|退出|勝利！|敗北|リロード|ズーム|ファイト！|相手が退出しました",
 }
+local DRAW = {ar = "تعادل!", ru = "НИЧЬЯ", pt = "EMPATE", es = "EMPATE", fr = "ÉGALITÉ", id = "SERI", fil = "TABLA", tr = "BERABERE",
+    hi = "बराबरी", de = "UNENTSCHIEDEN", nl = "GELIJKSPEL", pl = "REMIS", uk = "НІЧИЯ", it = "PAREGGIO", vi = "HÒA", th = "เสมอ",
+    zh = "平局", tw = "平手", ko = "무승부", ja = "引き分け"}
 local L = {}
 for code, line in pairs(RAW) do
     local t, i = {}, 0
@@ -162,6 +165,7 @@ local SND = { -- تقدر تبدلها بـ rbxassetid://
     shot = "rbxasset://sounds/swordslash.wav", click = "rbxasset://sounds/clickfast.wav",
     reload = "rbxasset://sounds/switch.wav", hit = "rbxasset://sounds/electronicpingshort.wav",
     hurt = "rbxasset://sounds/uuhhh.mp3",
+    boom = "rbxasset://sounds/action_jump_land.mp3", whoosh = "rbxasset://sounds/swordlunge.wav",
 }
 local function play(id, vol, speed, parent)
     local s = new("Sound", {SoundId = id, Volume = vol, PlaybackSpeed = speed,
@@ -302,10 +306,13 @@ end
 -- الأسلحة
 ----------------------------------------------------------------
 local WEAPONS = {
-    pistol  = {name = "Pistol",  dmg = 14, delay = 0.35, mag = 12, pellets = 1, spread = 0.012, len = 1.3, pitch = 1.7,  color = RGB(150, 155, 170)},
-    rifle   = {name = "Rifle",   dmg = 11, delay = 0.12, mag = 30, pellets = 1, spread = 0.022, len = 2.6, pitch = 1.35, color = RGB(230, 150, 40), auto = true},
-    shotgun = {name = "Shotgun", dmg = 9,  delay = 0.9,  mag = 6,  pellets = 8, spread = 0.07,  len = 2.8, pitch = 0.65, color = RGB(150, 85, 50)},
-    sniper  = {name = "Sniper",  dmg = 62, delay = 1.3,  mag = 5,  pellets = 1, spread = 0.002, len = 3.8, pitch = 0.5,  color = RGB(0, 190, 255)},
+    pistol  = {name = "Pistol",  dmg = 14, delay = 0.3,  mag = 12, pellets = 1, spread = 0.01,  len = 1.3, pitch = 1.7,  reload = 1.1, range = 60,  color = RGB(150, 155, 170)},
+    smg     = {name = "MP5",     dmg = 8,  delay = 0.075,mag = 35, pellets = 1, spread = 0.028, len = 2.0, pitch = 1.9,  reload = 1.4, range = 55,  color = RGB(70, 200, 255)},
+    rifle   = {name = "AK47",    dmg = 13, delay = 0.13, mag = 30, pellets = 1, spread = 0.018, len = 2.7, pitch = 1.25, reload = 1.7, range = 110, color = RGB(230, 140, 40)},
+    shotgun = {name = "M1887",   dmg = 10, delay = 0.75, mag = 6,  pellets = 8, spread = 0.065, len = 2.8, pitch = 0.6,  reload = 1.9, range = 30,  color = RGB(230, 70, 60)},
+    sniper  = {name = "AWM",     dmg = 75, delay = 1.3,  mag = 5,  pellets = 1, spread = 0.001, len = 3.8, pitch = 0.45, reload = 2.2, range = 400, color = RGB(80, 255, 140)},
+    lmg     = {name = "M249",    dmg = 10, delay = 0.09, mag = 80, pellets = 1, spread = 0.032, len = 3.2, pitch = 1.0,  reload = 3.0, range = 100, color = RGB(170, 110, 255)},
+    gold    = {name = "GOLD AK", dmg = 19, delay = 0.11, mag = 45, pellets = 1, spread = 0.008, len = 2.9, pitch = 1.1,  reload = 1.2, range = 180, color = RGB(255, 205, 50)},
 }
 
 local function part(parent, size, cf, color, mat)
@@ -320,6 +327,7 @@ local function buildGun(parent, id)
     local w = WEAPONS[id]
     local m = new("Model", {Name = id}, parent)
     local DARK, BLACK, WOOD = RGB(52, 55, 62), RGB(22, 23, 27), RGB(128, 82, 46)
+    if id == "gold" then DARK, WOOD = RGB(255, 200, 50), RGB(150, 100, 20) end
     local function p(size, cf, color, mat) return part(m, size, cf, color, mat or Enum.Material.Metal) end
     local n = w.len
     local main = p(V3(0.36, 0.5, n), CF(), DARK)
@@ -329,7 +337,12 @@ local function buildGun(parent, id)
     p(V3(0.3, 0.8, 0.34), CF(0, -0.55, n * 0.25) * ANG(-0.28, 0, 0), BLACK)        -- مقبض
     p(V3(0.08, 0.14, 0.12), CF(0, 0.45, -n * 0.4), BLACK)                          -- منظار أمامي
     p(V3(0.39, 0.1, n * 0.45), CF(0, 0.02, -n * 0.1), w.color, Enum.Material.SmoothPlastic)
-    if id == "rifle" then
+    if id == "smg" then
+        p(V3(0.26, 1, 0.3), CF(0, -0.65, -n * 0.18), BLACK)
+    elseif id == "lmg" then
+        p(V3(0.7, 0.7, 0.8), CF(0, -0.55, -n * 0.1), RGB(60, 74, 44))
+        for _, x in ipairs({-0.3, 0.3}) do p(V3(0.1, 0.8, 0.1), CF(x, -0.35, -n * 0.85) * ANG(0, 0, x), BLACK) end
+    elseif id == "rifle" or id == "gold" then
         p(V3(0.28, 0.9, 0.42), CF(0, -0.6, -n * 0.14) * ANG(0.35, 0, 0), w.color)  -- مخزن
         p(V3(0.4, 0.36, n * 0.3), CF(0, -0.05, -n * 0.55), WOOD, Enum.Material.Wood)
     elseif id == "shotgun" then
@@ -353,64 +366,137 @@ end
 -- المباراة
 ----------------------------------------------------------------
 local CENTER = V3(0, 7000, 0)
-local PICKS = { -- نفس الأماكن عند الاثنين
-    {"rifle", -22, 0}, {"rifle", 22, 0}, {"shotgun", 0, -14}, {"shotgun", 0, 14},
-    {"sniper", 0, 0}, {"med", -34, 18}, {"med", 34, -18},
-}
-local match = nil
+local HALF = 105 -- نص عرض الخريطة
 local Mat = Enum.Material
+local match = nil
+
+local PICKS = { -- متماثلة للاعبين
+    {"smg", -18, 62}, {"smg", 18, -62}, {"rifle", -52, 30}, {"rifle", 52, -30},
+    {"shotgun", -62, -58}, {"shotgun", 62, 58}, {"lmg", -80, 0}, {"lmg", 80, 0},
+    {"sniper", 0, 0}, {"med", -34, 6}, {"med", 34, -6}, {"med", 0, 34}, {"med", 0, -34},
+    {"nade", -48, -20}, {"nade", 48, 20},
+}
+local DROPS = {{-40, 45}, {40, -45}} -- مكان الإسقاط الجوي لكل جولة
+
+-- {النوع, x, z, دوران} ونسختها المعكوسة تنضاف تلقائياً
+local HALF_LAYOUT = {
+    {"house", -62, -58}, {"house", -58, 52}, {"tower", -84, 34}, {"car", -40, 74, 25}, {"car", -78, -22, 80},
+    {"box", -22, -44, 0}, {"box", -68, 10, 90}, {"box", -30, 24, 90}, {"box", 6, 66, 0},
+    {"sand", -14, 12}, {"sand", -46, -6}, {"sand", -12, -74}, {"sand", -36, 52}, {"sand", -88, -60},
+    {"crate", -28, -16}, {"crate", -10, 46}, {"crate", -54, 8}, {"crate", -24, -88}, {"crate", -92, 62},
+    {"tree", -94, -40}, {"tree", -20, 92}, {"tree", -74, 80}, {"drum", -34, -68}, {"drum", -70, -84},
+}
+local LAYOUT = {}
+for _, o in ipairs(HALF_LAYOUT) do
+    table.insert(LAYOUT, o)
+    table.insert(LAYOUT, {o[1], -o[2], -o[3], (o[4] or 0)})
+end
+local SIZES = {house = {20, 20, RGB(176, 128, 92)}, tower = {12, 12, RGB(92, 74, 56)}, car = {11, 6, RGB(92, 110, 70)},
+    box = {16, 7, RGB(170, 70, 52)}, sand = {9, 3, RGB(214, 194, 146)}, crate = {6, 6, RGB(120, 82, 46)},
+    tree = {7, 7, RGB(62, 120, 56)}, drum = {4, 4, RGB(160, 80, 46)}}
 
 local function buildArena(folder)
-    local function box(size, x, y, z, color, mat, rot)
-        return part(folder, size, CF(CENTER + V3(x, y, z)) * ANG(0, math.rad(rot or 0), 0), color, mat)
+    local function at(size, cf, color, mat)
+        return part(folder, size, CF(CENTER) * cf, color, mat)
     end
-    box(V3(96, 4, 96), 0, -2, 0, RGB(168, 154, 126), Mat.Sand)
-    box(V3(16, 0.1, 96), 0, 0.05, 0, RGB(120, 112, 100), Mat.Cobblestone)
-    for _, g in ipairs({{-28,-30,22},{30,28,24},{-30,26,18},{28,-30,20}}) do
-        box(V3(g[3], 0.12, g[3]), g[1], 0.06, g[2], RGB(96, 130, 66), Mat.Grass, g[1])
+    local function ghost(p) p.CanCollide, p.CanQuery = false, false return p end
+    local function lamp(p, color, range) new("PointLight", {Color = color, Range = range, Brightness = 2}, p) end
+    local W = HALF * 2
+    at(V3(W, 4, W), CF(0, -2, 0), RGB(150, 140, 118), Mat.Sand)
+    at(V3(22, 0.1, W), CF(0, 0.05, 0), RGB(78, 78, 82), Mat.Asphalt)
+    at(V3(W, 0.12, 16), CF(0, 0.06, 0), RGB(78, 78, 82), Mat.Asphalt)
+    for z = -96, 96, 12 do ghost(at(V3(0.6, 0.1, 5), CF(0, 0.14, z), RGB(255, 210, 80), Mat.Neon)) end
+    for _, g in ipairs({{-58, -56}, {58, 56}, {-56, 56}, {56, -56}}) do
+        at(V3(60, 0.14, 60), CF(g[1], 0.07, g[2]), RGB(86, 122, 62), Mat.Grass)
     end
-    for i = 0, 3 do -- سور خرساني
+    -- السور والسقف
+    for i = 0, 3 do
         local r = ANG(0, math.pi / 2 * i, 0)
-        part(folder, V3(96, 16, 3), CF(CENTER) * r * CF(0, 8, -48), RGB(150, 146, 138), Mat.Concrete)
-        part(folder, V3(97, 1.2, 4), CF(CENTER) * r * CF(0, 16.5, -48), RGB(90, 84, 76), Mat.Concrete)
-        for x = -36, 36, 18 do
-            part(folder, V3(2, 17, 4), CF(CENTER) * r * CF(x, 8.5, -48), RGB(108, 102, 94), Mat.Concrete)
+        at(V3(W, 34, 4), r * CF(0, 17, -HALF), RGB(122, 120, 116), Mat.Concrete)
+        at(V3(W, 1, 4.6), r * CF(0, 9, -HALF), RGB(255, 172, 40), Mat.Neon)
+        for x = -84, 84, 28 do at(V3(3, 34, 6), r * CF(x, 17, -HALF), RGB(86, 84, 82), Mat.Concrete) end
+        local sign = at(V3(40, 9, 0.4), r * CF(14, 20, -HALF + 2.4), RGB(20, 22, 30), Mat.Metal)
+        local sg = new("SurfaceGui", {Face = Enum.NormalId.Back, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
+            PixelsPerStud = 25}, sign)
+        local t = label(sg, "CRYPTIC  ⚔  1v1", UDim2.fromScale(1, 1), UDim2.new(), 100)
+        t.TextColor3, t.Font = RGB(255, 172, 40), Enum.Font.GothamBlack
+    end
+    local roof = at(V3(W, 1, W), CF(0, 35, 0), RGB(150, 190, 220), Mat.Glass)
+    roof.Transparency, roof.CastShadow = 0.65, false
+    for x = -84, 84, 42 do
+        ghost(at(V3(1.6, 1.6, W), CF(x, 34, 0), RGB(56, 58, 66), Mat.Metal))
+        ghost(at(V3(W, 1.6, 1.6), CF(0, 34, x), RGB(56, 58, 66), Mat.Metal))
+        for z = -84, 84, 84 do
+            lamp(ghost(at(V3(4, 0.5, 4), CF(x, 32.8, z), RGB(255, 236, 200), Mat.Neon)), RGB(255, 226, 180), 50)
         end
     end
-    local function container(x, z, color, rot)
-        local base = CF(CENTER + V3(x, 3.5, z)) * ANG(0, math.rad(rot), 0)
-        part(folder, V3(15, 7, 6), base, color, Mat.Metal)
-        for dx = -6, 6, 2 do
-            part(folder, V3(0.5, 6.4, 6.3), base * CF(dx, 0, 0), color:Lerp(RGB(0, 0, 0), 0.22), Mat.Metal)
-        end
-        part(folder, V3(15.3, 0.5, 6.4), base * CF(0, 3.6, 0), color:Lerp(RGB(0, 0, 0), 0.4), Mat.Metal)
-    end
-    container(-15, -24, RGB(170, 62, 48), 0)
-    container(15, 24, RGB(46, 98, 150), 0)
-    container(-35, -6, RGB(196, 142, 40), 90)
-    container(35, 6, RGB(64, 124, 82), 90)
-    for _, s in ipairs({{-12,8},{12,-8},{9,30},{-9,-30}}) do -- أكياس رمل
-        for row = 0, 2 do
-            for k = -1, (row == 2 and 0 or 1) do
-                box(V3(2.8, 1.1, 1.8), s[1] + k * 2.9 + (row == 2 and 1.45 or 0), 0.55 + row * 1.05, s[2],
-                    RGB(214, 194, 146):Lerp(RGB(180, 160, 118), (row + k) % 2), Mat.Sand)
+    -- العوائق
+    for _, o in ipairs(LAYOUT) do
+        local kind, color = o[1], SIZES[o[1]][3]
+        local base = CF(o[2], 0, o[3]) * ANG(0, math.rad(o[4] or 0), 0)
+        local function p(size, cf, c, m) return at(size, base * cf, c or color, m) end
+        if kind == "box" then
+            local c = ({RGB(170, 62, 48), RGB(46, 98, 150), RGB(196, 142, 40), RGB(64, 124, 82)})[math.floor(math.abs(o[2] + o[3])) % 4 + 1]
+            p(V3(15, 7, 6), CF(0, 3.5, 0), c, Mat.Metal)
+            for dx = -6, 6, 2 do p(V3(0.5, 6.4, 6.3), CF(dx, 3.5, 0), c:Lerp(RGB(0, 0, 0), 0.25), Mat.Metal) end
+        elseif kind == "house" then
+            for i = 0, 3 do -- جدران بأبواب
+                local r = ANG(0, math.pi / 2 * i, 0)
+                for _, sx in ipairs({-6.5, 6.5}) do p(V3(7, 9, 1), r * CF(sx, 4.5, -9.5), color, Mat.Brick) end
+                p(V3(6, 2, 1), r * CF(0, 8, -9.5), color, Mat.Brick)
+                p(V3(6.6, 0.4, 1.2), r * CF(0, 7, -9.5), RGB(70, 48, 34), Mat.Wood)
+            end
+            p(V3(22, 1, 22), CF(0, 9.5, 0), RGB(126, 58, 46), Mat.WoodPlanks)
+            lamp(ghost(p(V3(2, 0.3, 2), CF(0, 8.8, 0), RGB(255, 210, 140), Mat.Neon)), RGB(255, 200, 130), 18)
+            p(V3(4, 3, 4), CF(5, 1.5, 5), RGB(130, 92, 52), Mat.WoodPlanks)
+        elseif kind == "tower" then
+            for _, l in ipairs({{-5, -5}, {5, -5}, {-5, 5}, {5, 5}}) do p(V3(1, 12, 1), CF(l[1], 6, l[2]), color, Mat.Wood) end
+            p(V3(12, 1, 12), CF(0, 12, 0), color, Mat.WoodPlanks)
+            local sgn = o[3] >= 0 and -1 or 1 -- الدرج باتجاه وسط الخريطة
+            p(V3(5, 0.8, 24.6), CF(0, 6.1, sgn * 16.4) * ANG(sgn * math.rad(29.5), 0, 0), color, Mat.WoodPlanks)
+            for _, sx in ipairs({-5.8, 5.8}) do p(V3(0.4, 2.4, 12), CF(sx, 13.7, 0), RGB(60, 62, 70), Mat.Metal) end
+        elseif kind == "car" then
+            p(V3(11, 3.4, 5.4), CF(0, 2.4, 0), color, Mat.CorrodedMetal)
+            p(V3(5, 2.6, 5.2), CF(1.6, 5.4, 0), color:Lerp(RGB(0, 0, 0), 0.2), Mat.CorrodedMetal)
+            for _, w in ipairs({{-3.6, -2.9}, {3.6, -2.9}, {-3.6, 2.9}, {3.6, 2.9}}) do
+                p(V3(1.2, 2.8, 2.8), CF(w[1], 1.4, w[2]) * ANG(0, math.pi / 2, 0), RGB(22, 22, 24), Mat.Rubber).Shape = Enum.PartType.Cylinder
+            end
+        elseif kind == "sand" then
+            for row = 0, 2 do
+                for k = -1, (row == 2 and 0 or 1) do
+                    p(V3(2.9, 1.15, 1.9), CF(k * 3 + (row == 2 and 1.5 or 0), 0.55 + row * 1.1, 0),
+                        color:Lerp(RGB(170, 150, 108), (row + k) % 2), Mat.Sand)
+                end
+            end
+        elseif kind == "crate" then
+            p(V3(6, 5, 6), CF(0, 2.5, 0), color, Mat.WoodPlanks)
+            p(V3(3.4, 3.4, 3.4), CF(-0.8, 6.7, 0.6) * ANG(0, 0.6, 0), color:Lerp(WHITE, 0.12), Mat.WoodPlanks)
+        elseif kind == "tree" then
+            p(V3(1.8, 12, 1.8), CF(0, 6, 0), RGB(104, 74, 48), Mat.Wood)
+            for k = 0, 2 do
+                local leaf = p(V3(9 - k * 2, 9 - k * 2, 9 - k * 2), CF(0, 12 + k * 2.6, 0), color:Lerp(WHITE, k * 0.08), Mat.Grass)
+                leaf.Shape, leaf.CanCollide = Enum.PartType.Ball, false
+            end
+        else
+            for _, d in ipairs({{0, 0}, {3, 0.6}, {1.4, -2.6}}) do
+                p(V3(4, 2.6, 2.6), CF(d[1], 2, d[2]) * ANG(0, 0, math.pi / 2), color, Mat.CorrodedMetal).Shape = Enum.PartType.Cylinder
             end
         end
     end
-    for _, c in ipairs({{27,-12,4},{-27,12,4},{6,6,3},{-6,-6,3},{22,38,4},{-22,-38,4}}) do
-        local s = c[3]
-        box(V3(s, s, s), c[1], s / 2, c[2], RGB(150, 108, 62), Mat.WoodPlanks, c[1] * 3)
+    -- مظلة الوسط
+    for _, c in ipairs({{-11, -11}, {11, -11}, {-11, 11}, {11, 11}}) do at(V3(1.6, 12, 1.6), CF(c[1], 6, c[2]), RGB(70, 72, 80), Mat.Metal) end
+    for _, c in ipairs({{0, -11, 24, 1.4}, {0, 11, 24, 1.4}, {-11, 0, 1.4, 24}, {11, 0, 1.4, 24}}) do
+        at(V3(c[3], 1, c[4]), CF(c[1], 12.4, c[2]), RGB(56, 58, 66), Mat.Metal)
+        ghost(at(V3(c[3] * 0.96, 0.25, c[4] * 0.96), CF(c[1], 11.8, c[2]), RGB(255, 172, 40), Mat.Neon))
     end
-    for _, b in ipairs({{-24,-14},{-21,-15},{24,14},{21,15},{38,-36},{-38,36}}) do
-        local drum = box(V3(4, 2.6, 2.6), b[1], 2, b[2], RGB(150, 70, 40), Mat.CorrodedMetal)
-        drum.Shape = Enum.PartType.Cylinder
-        drum.CFrame = CF(drum.Position) * ANG(0, 0, math.pi / 2)
-    end
-    for _, t in ipairs({{-40,-40},{40,40},{-42,20},{42,-20}}) do -- أشجار
-        box(V3(1.6, 11, 1.6), t[1], 5.5, t[2], RGB(104, 74, 48), Mat.Wood)
-        for k = 0, 2 do
-            local leaf = box(V3(8 - k * 1.6, 8 - k * 1.6, 8 - k * 1.6), t[1], 11 + k * 2.4, t[2], RGB(70, 118 + k * 10, 52), Mat.Grass)
-            leaf.Shape, leaf.CanCollide = Enum.PartType.Ball, false
+    -- قواعد الفريقين
+    for _, side in ipairs({-1, 1}) do
+        local team = side == -1 and RGB(70, 150, 255) or RGB(255, 80, 70)
+        local ring = ghost(at(V3(0.15, 14, 14), CF(0, 0.2, side * (HALF - 9)) * ANG(0, 0, math.pi / 2), team, Mat.Neon))
+        ring.Shape, ring.Transparency = Enum.PartType.Cylinder, 0.65
+        for _, x in ipairs({-12, 12}) do
+            at(V3(0.5, 14, 0.5), CF(x, 7, side * (HALF - 4)), RGB(210, 210, 215), Mat.Metal)
+            ghost(at(V3(5, 3, 0.2), CF(x + 2.7, 12.4, side * (HALF - 4)), team, Mat.Fabric))
         end
     end
 end
@@ -418,7 +504,7 @@ end
 local function mood(restore) -- إضاءة الغروب (عندك فقط) وترجع بعد القتال
     local Lighting = game:GetService("Lighting")
     local want = {ClockTime = 15.6, Brightness = 2.4, Ambient = RGB(110, 108, 118), OutdoorAmbient = RGB(150, 148, 150),
-        ExposureCompensation = 0.1, FogStart = 200, FogEnd = 1200, FogColor = RGB(232, 170, 130), GlobalShadows = true}
+        ExposureCompensation = 0.1, FogStart = 500, FogEnd = 2000, FogColor = RGB(232, 170, 130), GlobalShadows = true}
     for k, v in pairs(want) do
         local old = Lighting[k]
         Lighting[k] = v
@@ -442,95 +528,28 @@ local function mood(restore) -- إضاءة الغروب (عندك فقط) وتر
     end
 end
 
-local function decorate(folder)
-    local function at(size, cf, color, mat)
-        return part(folder, size, CF(CENTER) * cf, color, mat)
-    end
-    local function glow(p, color, range)
-        new("PointLight", {Color = color, Range = range, Brightness = 2}, p)
-    end
-    for _, c in ipairs({{-43, -43}, {43, -43}, {-43, 43}, {43, 43}}) do -- أعمدة إنارة
-        at(V3(0.8, 18, 0.8), CF(c[1], 9, c[2]), RGB(40, 40, 46), Mat.Metal)
-        glow(at(V3(2.4, 0.8, 2.4), CF(c[1], 18.4, c[2]), RGB(255, 214, 150), Mat.Neon), RGB(255, 200, 130), 45)
-    end
-    for _, side in ipairs({-1, 1}) do
-        local team = side == -1 and RGB(70, 150, 255) or RGB(255, 80, 70)
-        for _, x in ipairs({-10, 10}) do -- أعلام الفريقين
-            at(V3(0.4, 12, 0.4), CF(x, 6, 46 * side), RGB(210, 210, 215), Mat.Metal)
-            at(V3(4, 2.4, 0.15), CF(x + 2.2, 10.6, 46 * side), team, Mat.Fabric)
-        end
-        local ring = at(V3(0.15, 11, 11), CF(0, 0.1, 40 * side) * ANG(0, 0, math.pi / 2), team, Mat.Neon)
-        ring.Shape, ring.Transparency, ring.CanCollide, ring.CanQuery = Enum.PartType.Cylinder, 0.65, false, false
-        local tx = 41 * side -- برج مراقبة
-        for _, o in ipairs({{-3, -3}, {3, -3}, {-3, 3}, {3, 3}}) do
-            at(V3(0.8, 14, 0.8), CF(tx + o[1], 7, o[2] - 26 * side), RGB(110, 80, 50), Mat.Wood)
-        end
-        at(V3(9, 0.8, 9), CF(tx, 14, -26 * side), RGB(130, 96, 60), Mat.WoodPlanks)
-        at(V3(10, 0.8, 10), CF(tx, 19, -26 * side), team, Mat.Metal)
-        -- شاحنة قديمة
-        local car = CF(26 * side, 0, 34 * side) * ANG(0, math.rad(25), 0)
-        at(V3(10, 3.4, 5), car * CF(0, 2.4, 0), RGB(92, 100, 66), Mat.CorrodedMetal)
-        at(V3(4, 2.6, 5), car * CF(3, 5.4, 0), RGB(80, 88, 58), Mat.CorrodedMetal)
-        for _, w in ipairs({{-3.4, -2.8}, {3.4, -2.8}, {-3.4, 2.8}, {3.4, 2.8}}) do
-            local tire = at(V3(1.2, 2.6, 2.6), car * CF(w[1], 1.3, w[2]) * ANG(0, math.pi / 2, 0), RGB(24, 24, 26), Mat.Rubber)
-            tire.Shape = Enum.PartType.Cylinder
-        end
-    end
-end
-
-local function landmarks(folder)
-    local function at(size, cf, color, mat)
-        return part(folder, size, CF(CENTER) * cf, color, mat)
-    end
-    -- مظلة الوسط (فوق القناص)
-    for _, o in ipairs({{-9, -9}, {9, -9}, {-9, 9}, {9, 9}}) do
-        at(V3(1.4, 11, 1.4), CF(o[1], 5.5, o[2]), RGB(70, 72, 80), Mat.Metal)
-    end
-    for _, o in ipairs({{0, -9, 20, 1}, {0, 9, 20, 1}, {-9, 0, 1, 20}, {9, 0, 1, 20}}) do
-        at(V3(o[3], 0.8, o[4]), CF(o[1], 11.2, o[2]), RGB(56, 58, 66), Mat.Metal)
-        at(V3(o[3] * 0.96, 0.2, o[4] * 0.96), CF(o[1], 10.7, o[2]), RGB(255, 172, 40), Mat.Neon)
-    end
-    -- لافتات على السور
-    for i = 0, 3 do
-        local sign = at(V3(26, 6, 0.3), ANG(0, math.pi / 2 * i, 0) * CF(9, 10, -46.2), RGB(20, 22, 30), Mat.Metal)
-        local sg = new("SurfaceGui", {Face = Enum.NormalId.Back, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
-            PixelsPerStud = 30}, sign)
-        local t = label(sg, "CRYPTIC  ⚔  1v1", UDim2.fromScale(1, 1), UDim2.new(), 70)
-        t.TextColor3, t.Font = RGB(255, 172, 40), Enum.Font.GothamBlack
-    end
-    -- جبال خلف السور
-    for i = 0, 11 do
-        local a = i / 12 * math.pi * 2
-        local h = 34 + (i * 7) % 26
-        local rock = at(V3(46, h, 46), CF(math.cos(a) * 105, h / 2 - 8, math.sin(a) * 105) * ANG(0, a, 0),
-            RGB(112, 104, 100):Lerp(RGB(80, 110, 70), (i % 3) / 3), Mat.Rock)
-        rock.Shape = Enum.PartType.Ball
-        rock.Size = V3(h, h, h)
-        rock.CanCollide, rock.CanQuery = false, false
-    end
-end
-
 local function myChar()
     local c = LP.Character
     if not c then return end
     return c, c:FindFirstChildOfClass("Humanoid"), c:FindFirstChild("HumanoidRootPart")
 end
 
-local function showResult(text, win)
+local function showResult(text, win, draw)
     local sg = screen("CrypticDuelResult", 1001)
     local band = new("Frame", {Size = UDim2.new(1, 0, 0, 96), Position = UDim2.fromScale(0, 0.28),
         BackgroundColor3 = RGB(10, 10, 14), BackgroundTransparency = 0.3, BorderSizePixel = 0}, sg)
     local l = label(band, win and "BOOYAH!" or text, UDim2.new(1, 0, 0, 62), UDim2.fromOffset(0, 6), 46)
     l.Font, l.TextColor3, l.TextStrokeTransparency = Enum.Font.GothamBlack, win and RGB(255, 190, 40) or WHITE, 0
+    if draw then l.TextColor3 = RGB(255, 172, 40) end
     local badgeBox = new("Frame", {Size = UDim2.fromOffset(72, 72), Position = UDim2.new(0.5, -36, 0, -76), BackgroundTransparency = 1}, band)
-    addIcon(badgeBox, win and "crown" or "skull", 1, win and RGB(255, 190, 40) or RED)
+    addIcon(badgeBox, draw and "swords" or win and "crown" or "skull", 1, (win or draw) and RGB(255, 190, 40) or RED)
     local zoom = new("UIScale", {Scale = 2.2}, l)
     game:GetService("TweenService"):Create(zoom, TweenInfo.new(0.45, Enum.EasingStyle.Back), {Scale = 1}):Play()
     label(band, win and text or "", UDim2.new(1, 0, 0, 22), UDim2.fromOffset(0, 68), 15)
     Debris:AddItem(sg, 4)
 end
 
-local function endMatch(text, win)
+local function endMatch(text, win, draw)
     local M = match
     if not M then return end
     match = nil
@@ -547,8 +566,8 @@ local function endMatch(text, win)
     M.folder:Destroy()
     M.gui:Destroy()
     if M.link then M.link.close() end
-    if IS_OWNER then task.delay(10, function() db("DELETE", "l/" .. M.id) end) end
-    if text then showResult(text, win) end
+    if M.host then task.delay(10, function() db("DELETE", "l/" .. M.id) end) end
+    if text then showResult(text, win, draw) end
 end
 
 local function showVS(oppId)
@@ -575,7 +594,7 @@ local function showVS(oppId)
 end
 
 local starting = false
-local function startMatch(id, oppId, at)
+local function startMatch(id, oppId, at, host)
     if match or starting then return end
     starting = true
     at = tonumber(at) or now() + 4.5
@@ -590,13 +609,11 @@ local function startMatch(id, oppId, at)
     local folder = new("Folder", {Name = "CrypticDuelArena"}, Workspace)
     local arena = new("Folder", {}, folder)
     buildArena(arena)
-    decorate(arena)
-    landmarks(arena)
-    local M = {id = id, opp = oppId, folder = folder, conns = {}, restore = {}, returnCF = root.CFrame,
+    local M = {id = id, host = host, opp = oppId, folder = folder, conns = {}, restore = {}, returnCF = root.CFrame,
         fov = Workspace.CurrentCamera.FieldOfView, gui = screen("CrypticDuelHUD", 999),
         me = {r = 1, dmg = 0, deaths = 0, shot = 0, w = "pistol", pk = {}, t = now()},
         enemy = nil, seenShot = 0, seenGloo = 0, weapon = "pistol", slots = {"pistol"}, ammo = {WEAPONS.pistol.mag}, cur = 1,
-        meds = 1, gloos = 2, glooAt = 0, healed = 0, hp = 100, nextShot = 0, firing = false, freeze = at,
+        meds = 1, nades = 2, gloos = 2, equipAt = 0, round = 1, glooAt = 0, healed = 0, hp = 100, nextShot = 0, firing = false, freeze = at,
         kick = 0, spread = 0, at = at, started = math.max(at, now()), guns = {}, picks = {}}
     match = M
     mood(M.restore)
@@ -619,8 +636,12 @@ local function startMatch(id, oppId, at)
         end
     end
 
-    local side = IS_OWNER and -1 or 1
-    local spawnCF = CFrame.lookAt(CENTER + V3(0, 3.5, 40 * side), CENTER + V3(0, 3.5, 0))
+    local oldSpeed = hum.WalkSpeed
+    hum.WalkSpeed = 23
+    table.insert(M.restore, function() hum.WalkSpeed = oldSpeed end)
+
+    local side = host and -1 or 1
+    local spawnCF = CFrame.lookAt(CENTER + V3(0, 3.5, (HALF - 9) * side), CENTER + V3(0, 3.5, 0))
     local function toSpawn()
         local _, _, r = myChar()
         if r then r.AssemblyLinearVelocity = Vector3.zero r.CFrame = spawnCF end
@@ -633,7 +654,13 @@ local function startMatch(id, oppId, at)
     for i, p in ipairs(PICKS) do
         local pos = CENTER + V3(p[2], 2, p[3])
         local model
-        if p[1] == "med" then
+        if p[1] == "nade" then
+            model = new("Model", {}, folder)
+            model.PrimaryPart = part(model, V3(1.4, 1.4, 1.4), CF(pos), RGB(60, 90, 50), Mat.Metal)
+            model.PrimaryPart.Shape = Enum.PartType.Ball
+            part(model, V3(0.5, 0.5, 0.5), CF(pos + V3(0, 0.85, 0)), RGB(230, 190, 60), Mat.Metal)
+            for _, x in ipairs(model:GetChildren()) do x.CanCollide, x.CanQuery = false, false end
+        elseif p[1] == "med" then
             model = new("Model", {}, folder)
             model.PrimaryPart = part(model, V3(2, 1.4, 1), CF(pos), WHITE)
             part(model, V3(1.1, 0.35, 1.1), CF(pos), RED, Mat.Neon)
@@ -686,19 +713,16 @@ local function startMatch(id, oppId, at)
         local score = label(top, "0", UDim2.fromOffset(58, 24), UDim2.fromOffset(mine2 and 49 or 193, 15), 24)
         score.Font = Enum.Font.GothamBlack
         local pips = {}
-        for i = 1, WIN_KILLS do
-            pips[i] = box(top, UDim2.fromOffset(9, 4), UDim2.fromOffset((mine2 and 52 or 196) + (i - 1) * 11, 42), WHITE, 0.82, 2)
+        for i = 1, ROUNDS do
+            pips[i] = box(top, UDim2.fromOffset(20, 4), UDim2.fromOffset((mine2 and 56 or 200) + (i - 1) * 24, 42), WHITE, 0.82, 2)
         end
         return score, pips, color
     end
     local myScore, myPips = side_(LP.UserId, LP.DisplayName, true)
     local opScore, opPips = side_(oppId, oppPlayer and oppPlayer.DisplayName or "?", false)
     local clock = label(top, "00:00", UDim2.fromOffset(80, 24), UDim2.fromOffset(110, 6), 18)
-    local goal = label(top, "FIRST TO " .. WIN_KILLS, UDim2.fromOffset(80, 14), UDim2.fromOffset(110, 30), 9)
+    local goal = label(top, "ROUND 1/" .. ROUNDS, UDim2.fromOffset(80, 14), UDim2.fromOffset(110, 30), 9)
     goal.TextColor3 = ORANGE
-    local opBack = box(g, UDim2.fromOffset(160, 5), UDim2.new(0.5, -80, 0, 60), INK, 0.35, 3)
-    local opFill = box(opBack, UDim2.fromScale(1, 1), UDim2.new(), FOE, 0, 3)
-
     local feed = label(g, "", UDim2.fromOffset(280, 24), UDim2.new(0.5, -140, 0, 70), 14)
     feed.TextStrokeTransparency = 0.2
     local function announce(text, color)
@@ -726,31 +750,30 @@ local function startMatch(id, oppId, at)
     marker.Visible = false
 
     -- ===== الخريطة =====
-    local MS = 138
-    local flip = IS_OWNER and -1 or 1 -- مكان بدايتك دايماً أسفل الخريطة
-    local map = box(g, UDim2.fromOffset(MS, MS), UDim2.new(1, -MS - 8, 0, 34), RGB(150, 128, 90), 0.08, 12)
+    local MS = 132
+    local flip = host and -1 or 1 -- مكان بدايتك دايماً أسفل الخريطة
+    local map = box(g, UDim2.fromOffset(MS, MS), UDim2.new(1, -MS - 8, 0, 34), RGB(140, 126, 96), 0.12, 12)
     map.ClipsDescendants = true
     outline(map, ORANGE, 0.15, 2)
     local function mapPos(x, z)
-        return UDim2.fromScale(math.clamp(x * flip / 96 + 0.5, 0.03, 0.97), math.clamp(z * flip / 96 + 0.5, 0.03, 0.97))
+        local k = HALF * 2
+        return UDim2.fromScale(math.clamp(x * flip / k + 0.5, 0.03, 0.97), math.clamp(z * flip / k + 0.5, 0.03, 0.97))
     end
     local function block(x, z, w, d, color)
-        local f = box(map, UDim2.fromScale(w / 96, d / 96), mapPos(x, z), color, 0.05, 2)
+        local f = box(map, UDim2.fromScale(w / (HALF * 2), d / (HALF * 2)), mapPos(x, z), color, 0.05, 2)
         f.AnchorPoint = Vector2.new(0.5, 0.5)
         return f
     end
-    block(0, 0, 16, 96, RGB(118, 110, 98))
-    block(-15, -24, 15, 6, RGB(170, 62, 48))
-    block(15, 24, 15, 6, RGB(46, 98, 150))
-    block(-35, -6, 6, 15, RGB(196, 142, 40))
-    block(35, 6, 6, 15, RGB(64, 124, 82))
-    for _, o in ipairs({{-12,8},{12,-8},{9,30},{-9,-30}}) do block(o[1], o[2], 8, 2.5, RGB(205, 185, 135)) end
-    for _, o in ipairs({{27,-12},{-27,12},{22,38},{-22,-38},{6,6},{-6,-6}}) do block(o[1], o[2], 4, 4, RGB(104, 72, 42)) end
-    for _, s2 in ipairs({-1, 1}) do
-        block(41 * s2, -26 * s2, 9, 9, RGB(80, 70, 60))
-        block(26 * s2, 34 * s2, 10, 5, RGB(92, 100, 66))
-        block(0, 40 * s2, 9, 9, s2 == flip and BLUE or FOE).BackgroundTransparency = 0.45
+    block(0, 0, 22, HALF * 2, RGB(86, 86, 90))
+    block(0, 0, HALF * 2, 16, RGB(86, 86, 90))
+    for _, o in ipairs(LAYOUT) do
+        local z = SIZES[o[1]]
+        local turned = (o[4] or 0) == 90 or (o[4] or 0) == 80
+        block(o[2], o[3], turned and z[2] or z[1], turned and z[1] or z[2], z[3])
     end
+    for _, s2 in ipairs({-1, 1}) do block(0, s2 * (HALF - 9), 14, 14, s2 == flip and BLUE or FOE).BackgroundTransparency = 0.4 end
+    local mapX = button(map, "—", UDim2.fromOffset(20, 16), UDim2.fromOffset(3, 3), INK)
+    mapX.ZIndex = 5
     local pickDots = {}
     for i, p in ipairs(PICKS) do
         pickDots[i] = block(p[2], p[3], 3, 3, p[1] == "med" and RGB(90, 255, 130) or RGB(255, 230, 60))
@@ -762,8 +785,23 @@ local function startMatch(id, oppId, at)
     end
     local myDot, opDot = mapDot("▲", BLUE), mapDot("●", FOE)
     opDot.TextSize = 22
-    local dist = label(g, "", UDim2.fromOffset(MS, 16), UDim2.new(1, -MS - 8, 0, 34 + MS + 3), 11)
-    dist.TextColor3, dist.TextStrokeTransparency = FOE, 0.2
+    -- صحة الخصم تحت الخريطة
+    local foe = glass(box(g, UDim2.fromOffset(MS, 40), UDim2.new(1, -MS - 8, 0, 34 + MS + 4), INK, 0.2, 8))
+    local foeName = label(foe, oppPlayer and oppPlayer.DisplayName or "?", UDim2.new(1, -46, 0, 16), UDim2.fromOffset(6, 3), 11)
+    foeName.TextXAlignment, foeName.TextWrapped, foeName.TextTruncate = Enum.TextXAlignment.Left, false, Enum.TextTruncate.AtEnd
+    local dist = label(foe, "", UDim2.fromOffset(40, 16), UDim2.new(1, -44, 0, 3), 10)
+    dist.TextColor3 = ORANGE
+    local opBack = box(foe, UDim2.new(1, -12, 0, 14), UDim2.fromOffset(6, 21), RGB(50, 20, 24), 0, 4)
+    local opFill = box(opBack, UDim2.fromScale(1, 1), UDim2.new(), FOE, 0, 4)
+    local opNum = label(opBack, "200", UDim2.fromScale(1, 1), UDim2.new(), 11)
+    opNum.ZIndex, opNum.TextStrokeTransparency = 3, 0
+    mapX.Activated:Connect(function()
+        local small = map.Size.X.Offset > 40
+        map.Size = small and UDim2.fromOffset(26, 22) or UDim2.fromOffset(MS, MS)
+        map.Position = UDim2.new(1, small and -34 or -MS - 8, 0, 34)
+        mapX.Text = small and "🗺" or "—"
+        foe.Position = UDim2.new(1, -MS - 8, 0, small and 60 or 34 + MS + 4)
+    end)
 
     -- علامة فوق راس الخصم
     local tag = new("BillboardGui", {Size = UDim2.fromOffset(70, 30), StudsOffset = V3(0, 3.6, 0), AlwaysOnTop = true}, g)
@@ -826,6 +864,7 @@ local function startMatch(id, oppId, at)
         local wid = M.slots[i]
         if not wid then return end
         M.cur, M.weapon, M.me.w, M.reloadAt = i, wid, wid, nil
+        M.equipAt = now()
         Workspace.CurrentCamera.FieldOfView = M.fov
         play(SND.reload, 1, 1.2)
         refreshSlots()
@@ -854,7 +893,8 @@ local function startMatch(id, oppId, at)
     end
     local function reload()
         if M.reloadAt or M.healAt or M.ammo[M.cur] >= WEAPONS[M.weapon].mag then return end
-        M.reloadAt = now() + 1.5
+        M.reloadAt = now() + WEAPONS[M.weapon].reload
+        M.reloadFrom = now()
         play(SND.reload, 1, 0.8)
     end
 
@@ -875,7 +915,7 @@ local function startMatch(id, oppId, at)
     fire2.Position = UDim2.new(0, 44, 0.45, 0)
     holdFire(fire2)
 
-    round_btn("⟳", 48, -280, -50, reload, "reload")
+    round_btn("R", 48, -280, -50, reload, "reload")
     round_btn("🔭", 50, -100, -156, function()
         local cam = Workspace.CurrentCamera
         local goal2 = cam.FieldOfView > 50 and (M.weapon == "sniper" and 20 or 45) or M.fov
@@ -915,6 +955,71 @@ local function startMatch(id, oppId, at)
     local glooBtn = round_btn("🧊", 50, -196, -40, gloo, "shield")
     local glooCount = badge(glooBtn)
 
+    local function boom(pos, mine2, round_)
+        play(SND.boom, 3, 0.45)
+        play(SND.whoosh, 2, 0.4)
+        local ball = part(folder, V3(3, 3, 3), CF(pos), RGB(255, 160, 40), Mat.Neon)
+        ball.Shape, ball.CanCollide, ball.CanQuery = Enum.PartType.Ball, false, false
+        Tween:Create(ball, TweenInfo.new(0.35), {Size = V3(22, 22, 22), Transparency = 1}):Play()
+        new("PointLight", {Color = RGB(255, 150, 40), Range = 40, Brightness = 6}, ball)
+        Debris:AddItem(ball, 0.35)
+        M.boomAt, M.boomPos = now(), pos
+        local p = mine2 and Players:GetPlayerByUserId(oppId)
+        local er = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+        if not (er and M.me.r == round_) then return end
+        local d = (er.Position - pos).Magnitude
+        local params = RaycastParams.new()
+        params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Include, {arena}
+        if d < 18 and not Workspace:Raycast(pos + V3(0, 1, 0), er.Position - pos - V3(0, 1, 0), params) then
+            local dmg = math.floor(65 * (1 - d / 26))
+            M.me.dmg += dmg
+            if M.link then M.link.dirty = true end
+            marker.Visible, marker.TextColor3, M.markUntil = true, RED, now() + 0.2
+            announce("💥 -" .. dmg * 2)
+        end
+    end
+    local function flyNade(pos, vel, mine2)
+        local round_ = M.me.r
+        local ball = part(folder, V3(1.1, 1.1, 1.1), CF(pos), RGB(60, 90, 50), Mat.Metal)
+        ball.Shape, ball.CanCollide, ball.CanQuery = Enum.PartType.Ball, false, false
+        play(SND.whoosh, 1, 1.4)
+        task.spawn(function()
+            local life = 0
+            local params = RaycastParams.new()
+            params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Include, {arena}
+            while life < 1.8 and match == M do
+                local dt = math.min(task.wait(), 0.05)
+                life += dt
+                vel += V3(0, -90, 0) * dt
+                local hit = Workspace:Raycast(pos, vel * dt, params)
+                if hit then
+                    vel = (vel - hit.Normal * 2 * vel:Dot(hit.Normal)) * 0.45
+                    pos = hit.Position + hit.Normal * 0.6
+                else
+                    pos += vel * dt
+                end
+                ball.CFrame = CF(pos) * ANG(life * 9, life * 7, 0)
+                ball.Color = (life * (4 + life * 6)) % 1 < 0.5 and RGB(255, 60, 40) or RGB(60, 90, 50)
+            end
+            ball:Destroy()
+            if match == M then boom(pos, mine2, round_) end
+        end)
+    end
+    local function throwNade()
+        local _, _, r = myChar()
+        if not r or M.nades < 1 or now() < M.freeze then return end
+        M.nades -= 1
+        local look = Workspace.CurrentCamera.CFrame.LookVector
+        local from = r.Position + V3(0, 2, 0) + r.CFrame.LookVector * 2
+        local vel = look * 75 + V3(0, 26, 0)
+        M.me.nd = {n = (M.me.nd and M.me.nd.n or 0) + 1, p = {from.X, from.Y, from.Z}, v = {vel.X, vel.Y, vel.Z}}
+        if M.link then M.link.dirty = true end
+        M.equipAt = now()
+        flyNade(from, vel, true)
+    end
+    local nadeBtn = round_btn("💣", 46, -190, -196, throwNade)
+    local nadeCount = badge(nadeBtn)
+
     local leave = button(g, "✕", UDim2.fromOffset(30, 30), UDim2.new(1, -MS - 46, 0, 34), RED, function()
         M.me.quit = true
         endMatch()
@@ -928,6 +1033,7 @@ local function startMatch(id, oppId, at)
         local k = i.KeyCode
         if k == Enum.KeyCode.R then reload()
         elseif k == Enum.KeyCode.G then gloo()
+        elseif k == Enum.KeyCode.F then throwNade()
         elseif k == Enum.KeyCode.H then heal()
         elseif k == Enum.KeyCode.One then select(1)
         elseif k == Enum.KeyCode.Two then select(2)
@@ -997,6 +1103,34 @@ local function startMatch(id, oppId, at)
         Debris:AddItem(a, 0.6)
     end
 
+    local function blood(pos)
+        for _ = 1, 9 do
+            local d = math.random(12, 34) / 100
+            local p = part(folder, V3(d, d, d), CF(pos), RGB(190, 20, 30))
+            p.Shape, p.CanCollide, p.CanQuery = Enum.PartType.Ball, false, false
+            local to = pos + V3(math.random() - 0.5, math.random() * 0.4 - 0.7, math.random() - 0.5) * 4
+            Tween:Create(p, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Position = to, Transparency = 0.8}):Play()
+            Debris:AddItem(p, 0.4)
+        end
+    end
+    local drop
+    local function airdrop(round_)
+        local d = DROPS[round_] or DROPS[1]
+        local goalPos = CENTER + V3(d[1], 2, d[2])
+        local model = buildGun(folder, "gold")
+        model:PivotTo(CF(goalPos + V3(0, 28, 0)))
+        local chute = part(folder, V3(7, 2.5, 7), CF(goalPos + V3(0, 32, 0)), RGB(255, 172, 40), Mat.Fabric)
+        local beam = part(folder, V3(34, 0.8, 0.8), CF(goalPos + V3(0, 15, 0)) * ANG(0, 0, math.pi / 2), RGB(255, 210, 50), Mat.Neon)
+        chute.CanCollide, chute.CanQuery, beam.CanCollide, beam.CanQuery = false, false, false, false
+        beam.Transparency = 0.6
+        drop = {pos = goalPos, model = model, beam = beam, chute = chute, born = now(), round = round_}
+        announce("🎁 AIRDROP!", RGB(255, 215, 60))
+        play(SND.hit, 2, 0.7)
+    end
+    local function clearDrop()
+        if drop then drop.model:Destroy() drop.beam:Destroy() drop.chute:Destroy() drop = nil end
+    end
+
     local function shoot()
         local ch, _, r = myChar()
         local w = WEAPONS[M.weapon]
@@ -1028,7 +1162,9 @@ local function startMatch(id, oppId, at)
             if hit and enemy and not blocked and hit.Instance:IsDescendantOf(enemy) then
                 local isHead = hit.Instance.Name == "Head"
                 headshot = headshot or isHead
-                dealt += w.dmg * (isHead and 1.8 or 1)
+                local far = (hit.Position - head).Magnitude > w.range
+                dealt += w.dmg * (isHead and 1.8 or 1) * (far and 0.65 or 1)
+                M.bloodAt = hit.Position
             end
             tracer(from, blocked and blocked.Position or last)
         end
@@ -1037,6 +1173,7 @@ local function startMatch(id, oppId, at)
             play(SND.hit, 1, headshot and 1.8 or 1.3)
             marker.Visible, marker.TextColor3, M.markUntil = true, headshot and RED or WHITE, now() + 0.15
             local er = enemy:FindFirstChild("HumanoidRootPart")
+            if M.bloodAt then blood(M.bloodAt) end
             if er then damageNumber(er.Position + V3(0, 2.5, 0), math.floor(dealt) * 2, headshot) end
             if headshot then announce("HEADSHOT!", RGB(255, 70, 60)) end
         end
@@ -1059,7 +1196,7 @@ local function startMatch(id, oppId, at)
         local arm = ch:FindFirstChild("RightUpperArm")
         local motor = arm and arm:FindFirstChild("RightShoulder") or torso and torso:FindFirstChild("Right Shoulder")
         if not motor then return end
-        local a = math.rad(90) + pitch - (lowered and 0.9 or 0)
+        local a = math.rad(90) + pitch - (lowered and 0.9 - math.sin(os.clock() * 12) * 0.15 or 0)
         motor.Transform = arm and ANG(a, 0, 0) or ANG(0, 0, a)
         local left = ch:FindFirstChild("LeftUpperArm")
         local lm = left and left:FindFirstChild("LeftShoulder") or torso and torso:FindFirstChild("Left Shoulder")
@@ -1078,7 +1215,7 @@ local function startMatch(id, oppId, at)
         if e then pose(e, M.enemy and M.enemy.pi or 0, false) end
     end))
 
-    local function holdGun(ch, wid, look)
+    local function holdGun(ch, wid, look, extra)
         if not ch then return end
         local g2 = M.guns[ch]
         if not g2 or g2.id ~= wid or not g2.model.Parent then
@@ -1087,14 +1224,26 @@ local function startMatch(id, oppId, at)
             M.guns[ch] = g2
         end
         local hand = ch:FindFirstChild("RightHand") or ch:FindFirstChild("Right Arm")
-        if hand then g2.model:PivotTo(CFrame.lookAt(hand.Position, hand.Position + look) * CF(0, 0, -0.5)) end
+        if hand then g2.model:PivotTo(CFrame.lookAt(hand.Position, hand.Position + look) * CF(0, 0, -0.5) * (extra or CF())) end
     end
 
     -- ===== النقاط والجولات =====
+    local function finish()
+        local won, lost = M.enemy and M.enemy.deaths or 0, M.me.deaths
+        if won > lost then endMatch(TT("win"), true)
+        elseif won < lost then endMatch(TT("lose"))
+        else endMatch(DRAW[lang()] or DRAW[lang():sub(1, 2)] or "DRAW", false, true) end
+    end
+
     local function newRound(at)
         M.me.r = 1 + M.me.deaths + (M.enemy and M.enemy.deaths or 0)
         M.me.dmg, M.healed, M.hp, M.freeze = 0, 0, 100, at or now() + 3
         M.me.rs = M.freeze
+        M.round = M.me.r
+        M.nades, M.beep = 2, nil
+        clearDrop()
+        goal.Text = "ROUND " .. math.min(M.round, ROUNDS) .. "/" .. ROUNDS
+        announce("ROUND " .. math.min(M.round, ROUNDS))
         M.firing, M.healAt, M.meds, M.gloos = false, nil, 1, 2
         M.slots, M.ammo, M.cur = {"pistol"}, {WEAPONS.pistol.mag}, 1
         select(1)
@@ -1124,7 +1273,18 @@ local function startMatch(id, oppId, at)
             local cam = Workspace.CurrentCamera
             cam.CFrame *= ANG(M.shake * 0.012, (math.random() - 0.5) * M.shake * 0.01, 0)
         end
-        holdGun(ch, M.weapon, look)
+        -- سحب السلاح، الارتداد، التلقيم، واهتزاز المشي
+        local pull = math.max(0, 1 - (t - M.equipAt) / 0.25)
+        local moving = math.min(1, V3(r.AssemblyLinearVelocity.X, 0, r.AssemblyLinearVelocity.Z).Magnitude / 16)
+        local anim = CF(0, math.sin(t * 11) * 0.09 * moving - pull * 1.2, M.kick * 1.4) * ANG(M.kick * 0.8 - pull * 1.3, 0, 0)
+        if M.reloadAt and M.reloadFrom then
+            local p = math.clamp((t - M.reloadFrom) / (M.reloadAt - M.reloadFrom), 0, 1)
+            local wave = math.sin(p * math.pi)
+            anim *= CF(0, -wave * 0.5, 0) * ANG(wave * 0.6, 0, math.sin(p * math.pi * 3) * 0.35 + wave * 0.5)
+        end
+        holdGun(ch, M.weapon, look, anim)
+        -- اهتزاز الانفجار
+        if M.boomAt and t - M.boomAt < 0.4 and (M.boomPos - r.Position).Magnitude < 45 then M.shake = 1.4 end
         local rel = r.Position - CENTER
         myDot.Position = mapPos(rel.X, rel.Z)
         myDot.Rotation = math.deg(math.atan2(look.X * flip, -look.Z * flip))
@@ -1137,7 +1297,7 @@ local function startMatch(id, oppId, at)
             local o = er.Position - CENTER
             opDot.Position = mapPos(o.X, o.Z)
             opDot.TextTransparency = (math.sin(t * 8) + 1) * 0.18
-            dist.Text = string.format("● %dm", math.floor((er.Position - r.Position).Magnitude * 0.28 + 0.5))
+            dist.Text = string.format("%dm", math.floor((er.Position - r.Position).Magnitude * 0.28 + 0.5))
         end
         -- أول ما يوصل الخصم للساحة يبدأ العد عند الاثنين
         if M.enemy and not M.synced then
@@ -1172,6 +1332,36 @@ local function startMatch(id, oppId, at)
         end
         M.trigger = false
 
+        if M.synced and not drop and M.dropped ~= M.round and t > M.freeze + 15 then
+            M.dropped = M.round
+            airdrop(M.round)
+        end
+        if drop then
+            local fall = math.max(0, 1 - (t - drop.born) / 5)
+            drop.model:PivotTo(CF(drop.pos + V3(0, fall * 28 + math.sin(t * 3) * 0.2, 0)) * ANG(0, t * 1.6, 0))
+            drop.chute.CFrame = CF(drop.pos + V3(0, fall * 28 + 4, 0))
+            drop.chute.Transparency = fall > 0 and 0 or 1
+            local key = "g" .. drop.round
+            if M.enemy and M.enemy.pk and M.enemy.pk[key] then
+                clearDrop()
+            elseif fall <= 0 and (r.Position - drop.pos).Magnitude < 5 then
+                M.me.pk[key] = t
+                give("gold")
+                announce("★ GOLD AK ★", RGB(255, 215, 60))
+                clearDrop()
+                if M.link then M.link.dirty = true end
+            end
+        end
+        if M.synced and t < M.freeze and M.beep ~= math.ceil(M.freeze - t) then
+            M.beep = math.ceil(M.freeze - t)
+            play(SND.hit, 1, 0.8)
+        end
+        if M.hp <= 35 and t > (M.heart or 0) then
+            M.heart = t + 0.8
+            play(SND.boom, 1.2, 0.35)
+            flash.BackgroundTransparency = math.min(flash.BackgroundTransparency, 0.82)
+        end
+
         -- أسلحة وعلاج على الأرض
         local theirs = M.enemy and M.enemy.pk or {}
         for i, p in ipairs(M.picks) do
@@ -1181,7 +1371,9 @@ local function startMatch(id, oppId, at)
             p.beam.Transparency = ready and 0.55 or 1
             pickDots[i].Visible = ready
             if ready and M.synced and t >= M.freeze and (r.Position - p.pos).Magnitude < 4.5 then
-                if p.kind == "med" then
+                if p.kind == "nade" then
+                    if M.nades < 3 then M.nades += 1 M.me.pk[key] = t announce("+1 💣") play(SND.click, 1, 1) end
+                elseif p.kind == "med" then
                     if M.meds < 3 then M.meds += 1 M.me.pk[key] = t announce("+1 ➕", RGB(120, 255, 150)) play(SND.click, 1, 1) end
                 elseif not table.find(M.slots, p.kind) then
                     give(p.kind)
@@ -1198,6 +1390,7 @@ local function startMatch(id, oppId, at)
         if hp < M.hp then
             flash.BackgroundTransparency = 0.65
             play(SND.hurt, 0.7, 1)
+            blood(r.Position + V3(0, 1, 0))
         end
         M.hp = hp
         flash.BackgroundTransparency = math.min(1, flash.BackgroundTransparency + dt * 2)
@@ -1206,12 +1399,14 @@ local function startMatch(id, oppId, at)
         hpText.Text = tostring(math.ceil(hp * 2))
         local mk, ok2 = en and en.deaths or 0, M.me.deaths
         myScore.Text, opScore.Text = tostring(mk), tostring(ok2)
-        for i = 1, WIN_KILLS do
+        for i = 1, ROUNDS do
             myPips[i].BackgroundColor3, myPips[i].BackgroundTransparency = i <= mk and BLUE or WHITE, i <= mk and 0 or 0.82
             opPips[i].BackgroundColor3, opPips[i].BackgroundTransparency = i <= ok2 and FOE or WHITE, i <= ok2 and 0 or 0.82
         end
         local foeHp = math.clamp((en and en.hp or 100) / 100, 0, 1)
         opFill.Size, tagFill.Size = UDim2.fromScale(foeHp, 1), UDim2.fromScale(foeHp, 1)
+        opNum.Text = tostring(math.ceil(foeHp * 200))
+        nadeCount.Text = tostring(M.nades)
         if M.me.hp ~= hp then
             M.me.hp = hp
             if M.link then M.link.dirty = true end
@@ -1225,7 +1420,7 @@ local function startMatch(id, oppId, at)
             M.me.deaths += 1
             burst(r.Position, RED, 16)
             if M.link then M.link.dirty = true end
-            if M.me.deaths >= WIN_KILLS then endMatch(TT("lose")) else newRound() end
+            if M.me.deaths + (en and en.deaths or 0) >= ROUNDS then finish() else newRound() end
         end
     end)
 
@@ -1248,8 +1443,12 @@ local function startMatch(id, oppId, at)
             M.seenGloo = data.gl.n
             makeWall(table.unpack(data.gl.p))
         end
-        if data.deaths >= WIN_KILLS then endMatch(TT("win"), true) return end
+        if data.deaths + M.me.deaths >= ROUNDS then finish() return end
         if data.quit then endMatch(TT("left")) return end
+        if data.nd and data.nd.n ~= M.seenNade then
+            M.seenNade = data.nd.n
+            flyNade(V3(table.unpack(data.nd.p)), V3(table.unpack(data.nd.v)), false)
+        end
         if data.deaths > oldDeaths then
             local p = Players:GetPlayerByUserId(oppId)
             local er = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
@@ -1287,7 +1486,7 @@ local function showInvite(m, owner)
     local f = new("Frame", {Size = UDim2.fromOffset(290, 165), Position = UDim2.new(0.5, -145, 0, -180)}, sg)
     skin(f, 18)
     round(new("ImageLabel", {Size = UDim2.fromOffset(58, 58), Position = UDim2.new(0.5, -29, 0, 10),
-        Image = thumb(OWNER_ID), BackgroundColor3 = RGB(30, 34, 46)}, f), 30)
+        Image = thumb(owner.UserId), BackgroundColor3 = RGB(30, 34, 46)}, f), 30)
     label(f, string.format(TT("invite"), owner.DisplayName), UDim2.new(1, -20, 0, 36), UDim2.fromOffset(10, 72), 15).TextColor3 = GOLD
     local bar = new("Frame", {Size = UDim2.new(1, -40, 0, 3), Position = UDim2.fromOffset(20, 111), BackgroundColor3 = GLOW, BorderSizePixel = 0}, f)
     local function answer(st)
@@ -1297,7 +1496,7 @@ local function showInvite(m, owner)
             if ok and cur and cur.id == m.id and cur.st == "invite" then
                 local at = now() + 4.5
                 if db("PATCH", "m/" .. JOB, {st = st, at = at}) and st == "accepted" then
-                    startMatch(m.id, OWNER_ID, at)
+                    startMatch(m.id, owner.UserId, at)
                 end
             end
         end)
@@ -1315,27 +1514,29 @@ end
 ----------------------------------------------------------------
 local panelGui
 local function ownerPanel()
+    if not OWNERS[LP.UserId] then return end -- ما تنبني لأي أحد غير المالك
     local sg = screen("CrypticDuelPanel", 998)
     panelGui = sg
     local ar = lang():sub(1, 2) == "ar"
-    local W, H = 310, 276
+    local W, H = 206, 172
 
     local f = new("Frame", {Size = UDim2.fromOffset(W, H), Position = UDim2.new(0.5, -W / 2, 0.5, -H / 2), Active = true}, sg)
-    skin(f)
-    local head = new("Frame", {Size = UDim2.new(1, 0, 0, 50), BackgroundTransparency = 1, Active = true}, f)
-    local title = label(head, "⚔️ " .. TT("title"), UDim2.new(1, -96, 0, 26), UDim2.fromOffset(14, 5), 17)
+    skin(f, 12)
+    f.Position, f.BackgroundTransparency, f.Visible = UDim2.new(0, 58, 0.3, 0), 0.35, false
+    local head = new("Frame", {Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 1, Active = true}, f)
+    local title = label(head, "⚔️ " .. TT("title"), UDim2.new(1, -66, 0, 18), UDim2.fromOffset(9, 3), 12)
     title.Font, title.TextColor3, title.TextXAlignment = Enum.Font.GothamBlack, GOLD, Enum.TextXAlignment.Left
-    local conn = label(head, "● ...", UDim2.new(1, -96, 0, 16), UDim2.fromOffset(14, 30), 11)
+    local conn = label(head, "● ...", UDim2.new(1, -12, 0, 13), UDim2.fromOffset(9, 20), 8)
     conn.TextColor3, conn.TextXAlignment, conn.Font = SUB, Enum.TextXAlignment.Left, Enum.Font.Gotham
-    new("Frame", {Size = UDim2.new(1, -24, 0, 1), Position = UDim2.fromOffset(12, 51), BorderSizePixel = 0,
+    new("Frame", {Size = UDim2.new(1, -24, 0, 1), Position = UDim2.fromOffset(12, 36), BorderSizePixel = 0,
         BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.85}, f)
 
-    local list = new("ScrollingFrame", {Size = UDim2.new(1, -16, 1, -104), Position = UDim2.fromOffset(8, 58),
+    local list = new("ScrollingFrame", {Size = UDim2.new(1, -10, 1, -68), Position = UDim2.fromOffset(5, 40),
         BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, ScrollBarImageColor3 = GOLD,
         CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y}, f)
     new("UIListLayout", {Padding = UDim.new(0, 6)}, list)
 
-    local status = label(f, "", UDim2.new(1, -20, 0, 34), UDim2.new(0, 10, 1, -42), 12)
+    local status = label(f, "", UDim2.new(1, -16, 0, 24), UDim2.new(0, 8, 1, -28), 10)
     status.TextColor3 = SUB
 
     -- ===== السحب (للوحة وللزر المصغر) =====
@@ -1364,33 +1565,34 @@ local function ownerPanel()
         end))
     end
 
-    local bubble = new("TextButton", {Size = UDim2.fromOffset(52, 52), Position = UDim2.new(0, 16, 0.3, 0),
-        Text = "⚔️", TextSize = 24, Visible = false, BackgroundColor3 = CARD, AutoButtonColor = false}, sg)
-    round(bubble, 26)
-    new("UIStroke", {Color = GOLD, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, bubble)
+    local bubble = new("TextButton", {Size = UDim2.fromOffset(32, 32), Position = UDim2.new(0, 14, 0.3, 0),
+        Text = "⚔️", TextSize = 15, BackgroundColor3 = CARD, BackgroundTransparency = 0.35, AutoButtonColor = false}, sg)
+    round(bubble, 16)
+    new("UIStroke", {Color = GOLD, Thickness = 1, Transparency = 0.4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, bubble)
     addIcon(bubble, "swords", 0.66, GOLD, function() bubble.Text = "" end)
+    local count = label(bubble, "", UDim2.fromOffset(14, 14), UDim2.new(1, -9, 0, -5), 9)
+    count.BackgroundColor3, count.ZIndex, count.Visible = RED, 5, false
+    round(count, 7)
     drag(head, f)
-    drag(bubble, bubble, function() bubble.Visible, f.Visible = false, true end)
+    drag(bubble, bubble, function() f.Visible = not f.Visible end)
 
-    local mini = button(head, "—", UDim2.fromOffset(32, 32), UDim2.new(1, -40, 0, 9), CARD, function()
-        f.Visible, bubble.Visible = false, true
-    end)
-    mini.TextColor3 = GOLD
+    local x = button(head, "✕", UDim2.fromOffset(22, 22), UDim2.new(1, -28, 0, 6), CARD, function() f.Visible = false end)
+    x.TextColor3, x.TextSize = GOLD, 11
     local refreshNow = true
     local shown = nil
-    button(head, "⟳", UDim2.fromOffset(32, 32), UDim2.new(1, -78, 0, 9), CARD, function()
+    button(head, "🔄", UDim2.fromOffset(22, 22), UDim2.new(1, -54, 0, 6), CARD, function()
         refreshNow, shown = true, nil
-    end).TextSize = 18
+    end).TextSize = 11
 
     -- ===== التحدي =====
     local pending
     local cancel
     local function setStatus(text, waiting)
         status.Text = text
-        status.Size = UDim2.new(1, waiting and -110 or -20, 0, 34)
+        status.Size = UDim2.new(1, waiting and -80 or -16, 0, 24)
         cancel.Visible = waiting == true
     end
-    cancel = button(f, TT("cancel"), UDim2.fromOffset(88, 32), UDim2.new(1, -98, 1, -40), RED, function()
+    cancel = button(f, TT("cancel"), UDim2.fromOffset(62, 22), UDim2.new(1, -68, 1, -27), RED, function()
         if pending then
             pending = nil
             setStatus("")
@@ -1401,7 +1603,7 @@ local function ownerPanel()
 
     local function challenge(uid)
         if match or pending then return end
-        local m = {id = Http:GenerateGUID(false), target = uid, st = "invite", t = now()}
+        local m = {id = Http:GenerateGUID(false), from = LP.UserId, target = uid, st = "invite", t = now()}
         pending = m
         setStatus(TT("wait"), true)
         task.spawn(function()
@@ -1418,7 +1620,7 @@ local function ownerPanel()
                 if ok and cur and cur.id == m.id and cur.st == "accepted" then
                     pending = nil
                     setStatus("")
-                    startMatch(m.id, uid, cur.at)
+                    startMatch(m.id, uid, cur.at, true)
                 elseif ok and cur and cur.st == "declined" then
                     pending = nil
                     setStatus(TT("declined"))
@@ -1438,22 +1640,22 @@ local function ownerPanel()
     end
 
     local function card(p, code)
-        local row = new("Frame", {Size = UDim2.new(1, -6, 0, 54), BackgroundColor3 = CARD, BackgroundTransparency = 0.25}, list)
+        local row = new("Frame", {Size = UDim2.new(1, -6, 0, 36), BackgroundColor3 = CARD, BackgroundTransparency = 0.25}, list)
         round(row, 12)
-        local av = new("ImageLabel", {Size = UDim2.fromOffset(42, 42), Position = UDim2.fromOffset(6, 6),
+        local av = new("ImageLabel", {Size = UDim2.fromOffset(28, 28), Position = UDim2.fromOffset(4, 4),
             Image = thumb(p.UserId), BackgroundColor3 = RGB(30, 24, 42)}, row)
         round(av, 21)
         new("UIStroke", {Color = GOLD, Thickness = 1.5}, av)
-        local name = label(row, p.DisplayName, UDim2.new(1, -144, 0, 20), UDim2.fromOffset(56, 8), 13)
-        local user = label(row, "@" .. p.Name .. "  •  " .. code:upper(), UDim2.new(1, -144, 0, 16), UDim2.fromOffset(56, 29), 10)
+        local name = label(row, p.DisplayName, UDim2.new(1, -94, 0, 16), UDim2.fromOffset(37, 3), 10)
+        local user = label(row, "@" .. p.Name .. "  •  " .. code:upper(), UDim2.new(1, -94, 0, 13), UDim2.fromOffset(37, 19), 8)
         for _, l in ipairs({name, user}) do
             l.TextXAlignment, l.TextWrapped, l.TextTruncate = Enum.TextXAlignment.Left, false, Enum.TextTruncate.AtEnd
         end
         user.TextColor3, user.Font = SUB, Enum.Font.Gotham
-        local go = button(row, TT("challenge"), UDim2.fromOffset(76, 34), UDim2.new(1, -82, 0, 10), GOLD, function()
+        local go = button(row, TT("challenge"), UDim2.fromOffset(52, 24), UDim2.new(1, -56, 0, 6), GOLD, function()
             challenge(p.UserId)
         end)
-        go.TextColor3 = RGB(30, 20, 36)
+        go.TextColor3, go.TextSize = RGB(30, 20, 36), 9
     end
 
     task.spawn(function()
@@ -1488,14 +1690,15 @@ local function ownerPanel()
                     conn.TextColor3 = GLOW
                     conn.Text = string.format(ar and "● متصل  |  اللاعبين %d  |  بالسكربت %d" or "● Online  |  players %d  |  script %d",
                         #Players:GetPlayers(), #found)
+                    count.Visible, count.Text = #found > 0, tostring(#found)
                     local sig = "ok"
                     for _, v in ipairs(found) do sig ..= v[1].UserId .. v[2] .. "," end
                     if sig ~= shown then
                         shown = sig
                         clearList()
                         if #found == 0 then
-                            label(list, "👥", UDim2.new(1, -6, 0, 50), UDim2.new(), 32)
-                            label(list, TT("none"), UDim2.new(1, -6, 0, 40), UDim2.new(), 13).TextColor3 = SUB
+                            label(list, "👥", UDim2.new(1, -6, 0, 30), UDim2.new(), 20)
+                            label(list, TT("none"), UDim2.new(1, -6, 0, 30), UDim2.new(), 10).TextColor3 = SUB
                         end
                         for _, v in ipairs(found) do card(v[1], v[2]) end
                     end
@@ -1517,32 +1720,40 @@ env.CrypticDuel_Stop = function()
     for _, c in ipairs(rootConns) do c:Disconnect() end
 end
 
-if IS_OWNER then
-    ownerPanel()
-else
-    task.spawn(function()
-        local lastBeat, lastInvite = 0, nil
-        while alive do
-            local owner = Players:GetPlayerByUserId(OWNER_ID)
-            -- ما في أي طلب لـ Firebase إلا لو المالك معك بنفس السيرفر
-            if owner and not match then
-                if now() - lastBeat > 30 then
-                    local ok, _, err = db("PUT", "p/" .. JOB .. "/" .. LP.UserId, {t = now(), l = lang()})
-                    if ok then lastBeat = now() else warn("Cryptic Duel: Firebase " .. tostring(err)) end
-                end
-                local ok, m = db("GET", "m/" .. JOB)
-                if ok and type(m) == "table" and m.st == "invite" and m.target == LP.UserId
-                    and m.id ~= lastInvite and now() - m.t < 20 then
-                    lastInvite = m.id
-                    showInvite(m, owner)
-                end
-            elseif not owner then
-                lastBeat = 0
-                closeInvite()
-            end
-            task.wait(2.5)
-        end
-    end)
+local function ownerHere() -- مالك ثاني موجود بنفس السيرفر
+    for id in pairs(OWNERS) do
+        if id ~= LP.UserId and Players:GetPlayerByUserId(id) then return true end
+    end
+    return false
 end
+
+if IS_OWNER then ownerPanel() end
+
+-- الكل (حتى المالك الثاني) يستقبل دعوات من المالك
+task.spawn(function()
+    local lastBeat, lastInvite = 0, nil
+    while alive do
+        -- ما في أي طلب لـ Firebase إلا لو فيه مالك معك بنفس السيرفر
+        if not ownerHere() then
+            lastBeat = 0
+            closeInvite()
+        elseif not match then
+            if now() - lastBeat > 30 then
+                local ok, _, err = db("PUT", "p/" .. JOB .. "/" .. LP.UserId, {t = now(), l = lang()})
+                if ok then lastBeat = now() else warn("Cryptic Duel: Firebase " .. tostring(err)) end
+            end
+            local ok, m = db("GET", "m/" .. JOB)
+            if ok and type(m) == "table" and m.st == "invite" and m.target == LP.UserId
+                and m.id ~= lastInvite and now() - m.t < 20 then
+                local from = OWNERS[m.from] and Players:GetPlayerByUserId(m.from)
+                if from then
+                    lastInvite = m.id
+                    showInvite(m, from)
+                end
+            end
+        end
+        task.wait(2.5)
+    end
+end)
 
 return true
