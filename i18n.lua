@@ -134,6 +134,8 @@ local Translations = {
         ["player.discord.copied"]       = "Discord link copied",
 
         ["player.fly.label"]            = "Fly",
+        ["player.fly.anim"]             = "Fly Animation",
+        ["player.fly.anim_fail"]        = "Fly animation doesn't work on this map",
         ["player.fly.on"]               = "✈️ Fly activated!",
 
         ["player.jumppower.label"]      = "Jump Power",
@@ -676,6 +678,8 @@ local Translations = {
         ["player.discord.copied"]       = "تم نسخ رابط الديسكورد",
 
         ["player.fly.label"]            = "طيران",
+        ["player.fly.anim"]             = "أنيميشن الطيران",
+        ["player.fly.anim_fail"]        = "أنيميشن الطيران لا يعمل في هذا الماب",
         ["player.fly.on"]               = "✈️ تم تفعيل الطيران!",
 
         ["player.jumppower.label"]      = "قوة القفزة",
@@ -1218,6 +1222,8 @@ local Translations = {
         ["player.discord.copied"]       = "Ссылка Discord скопирована",
 
         ["player.fly.label"]            = "Полёт",
+        ["player.fly.anim"]             = "Анимация полёта",
+        ["player.fly.anim_fail"]        = "Анимация полёта не работает на этой карте",
         ["player.fly.on"]               = "✈️ Полёт активирован!",
 
         ["player.jumppower.label"]      = "Сила прыжка",
@@ -1760,6 +1766,8 @@ local Translations = {
         ["player.discord.copied"]       = "Link do Discord copiado",
 
         ["player.fly.label"]            = "Voar",
+        ["player.fly.anim"]             = "Animação de voo",
+        ["player.fly.anim_fail"]        = "A animação de voo não funciona neste mapa",
         ["player.fly.on"]               = "✈️ Voo ativado!",
 
         ["player.jumppower.label"]      = "Força de Pulo",
@@ -2310,6 +2318,8 @@ local Translations = {
         ["player.discord.copied"]       = "Enlace de Discord copiado",
 
         ["player.fly.label"]            = "Volar",
+        ["player.fly.anim"]             = "Animación de vuelo",
+        ["player.fly.anim_fail"]        = "La animación de vuelo no funciona en este mapa",
         ["player.fly.on"]               = "✈️ ¡Vuelo activado!",
 
         ["player.jumppower.label"]      = "Fuerza de Salto",
@@ -2871,6 +2881,8 @@ local Translations = {
         ["player.discord.copied"]       = "Lien Discord copié",
 
         ["player.fly.label"]            = "Voler",
+        ["player.fly.anim"]             = "Animation de vol",
+        ["player.fly.anim_fail"]        = "L'animation de vol ne fonctionne pas sur cette carte",
         ["player.fly.on"]               = "✈️ Vol activé !",
 
         ["player.jumppower.label"]      = "Force de saut",
@@ -3432,6 +3444,8 @@ local Translations = {
         ["player.discord.copied"]       = "Tautan Discord tersalin",
 
         ["player.fly.label"]            = "Terbang",
+        ["player.fly.anim"]             = "Animasi terbang",
+        ["player.fly.anim_fail"]        = "Animasi terbang tidak berfungsi di map ini",
         ["player.fly.on"]               = "✈️ Mode terbang diaktifkan!",
 
         ["player.jumppower.label"]      = "Kekuatan Lompat",
@@ -3993,6 +4007,8 @@ local Translations = {
         ["player.discord.copied"]       = "Discord bağlantısı kopyalandı",
 
         ["player.fly.label"]            = "Uçuş",
+        ["player.fly.anim"]             = "Uçuş animasyonu",
+        ["player.fly.anim_fail"]        = "Uçuş animasyonu bu haritada çalışmıyor",
         ["player.fly.on"]               = "✈️ Uçuş etkinleştirildi!",
 
         ["player.jumppower.label"]      = "Zıplama Gücü",
@@ -4543,6 +4559,8 @@ local Translations = {
         ["player.discord.copy"]         = "लिंक कॉपी करें",
         ["player.discord.copied"]       = "Discord लिंक कॉपी हो गया",
         ["player.fly.label"]            = "उड़ान",
+        ["player.fly.anim"]             = "उड़ान एनिमेशन",
+        ["player.fly.anim_fail"]        = "इस मैप पर उड़ान एनिमेशन काम नहीं करता",
         ["player.fly.on"]               = "✈️ उड़ान सक्रिय!",
 
         ["player.jumppower.label"]      = "कूद शक्ति",
@@ -5071,6 +5089,8 @@ local Translations = {
         ["player.discord.copy"]         = "Link kopieren",
         ["player.discord.copied"]       = "Discord-Link kopiert",
         ["player.fly.label"]            = "Fliegen",
+        ["player.fly.anim"]             = "Flug-Animation",
+        ["player.fly.anim_fail"]        = "Die Flug-Animation funktioniert auf dieser Map nicht",
         ["player.fly.on"]               = "✈️ Fliegen aktiviert!",
 
         ["player.jumppower.label"]      = "Sprungkraft",
@@ -5599,6 +5619,8 @@ local Translations = {
         ["player.discord.copy"]         = "Копіювати посилання",
         ["player.discord.copied"]       = "Посилання Discord скопійовано",
         ["player.fly.label"]            = "Польот",
+        ["player.fly.anim"]             = "Анімація польоту",
+        ["player.fly.anim_fail"]        = "Анімація польоту не працює на цій карті",
         ["player.fly.on"]               = "✈️ Польот активовано!",
 
         ["player.jumppower.label"]      = "Сила стрибка",
@@ -6127,6 +6149,8 @@ local Translations = {
         ["player.discord.copy"]         = "Copia link",
         ["player.discord.copied"]       = "Link Discord copiato",
         ["player.fly.label"]            = "Volo",
+        ["player.fly.anim"]             = "Animazione di volo",
+        ["player.fly.anim_fail"]        = "L'animazione di volo non funziona su questa mappa",
         ["player.fly.on"]               = "✈️ Volo attivato!",
 
         ["player.jumppower.label"]      = "Forza di salto",
@@ -6666,6 +6690,8 @@ local Translations = {
         ["player.discord.copied"]       = "Đã sao chép liên kết Discord",
 
         ["player.fly.label"]            = "Bay",
+        ["player.fly.anim"]             = "Hoạt ảnh bay",
+        ["player.fly.anim_fail"]        = "Hoạt ảnh bay không hoạt động trên bản đồ này",
         ["player.fly.on"]               = "✈️ Bay đã được kích hoạt!",
 
         ["player.jumppower.label"]      = "Lực nhảy",
@@ -7216,6 +7242,8 @@ local Translations = {
         ["player.discord.copied"]       = "คัดลอกลิงก์ Discord แล้ว",
 
         ["player.fly.label"]            = "บิน",
+        ["player.fly.anim"]             = "แอนิเมชันบิน",
+        ["player.fly.anim_fail"]        = "แอนิเมชันบินใช้ในแมพนี้ไม่ได้",
         ["player.fly.on"]               = "✈️ บินเปิดใช้งานแล้ว!",
 
         ["player.jumppower.label"]      = "พลังกระโดด",
@@ -7766,6 +7794,8 @@ local Translations = {
         ["player.discord.copied"]       = "Discord 链接已复制",
 
         ["player.fly.label"]            = "飞行",
+        ["player.fly.anim"]             = "飞行动画",
+        ["player.fly.anim_fail"]        = "飞行动画在此地图上无法使用",
         ["player.fly.on"]               = "✈️ 飞行已激活!",
 
         ["player.jumppower.label"]      = "跳跃力",
@@ -8316,6 +8346,8 @@ local Translations = {
         ["player.discord.copied"]       = "Discord 링크 복사됨",
 
         ["player.fly.label"]            = "비행",
+        ["player.fly.anim"]             = "비행 애니메이션",
+        ["player.fly.anim_fail"]        = "이 맵에서는 비행 애니메이션이 작동하지 않습니다",
         ["player.fly.on"]               = "✈️ 비행 활성화됨!",
 
         ["player.jumppower.label"]      = "점프 파워",
@@ -8857,6 +8889,8 @@ local Translations = {
         ["player.discord.copied"]       = "Nakopya ang Discord link",
 
         ["player.fly.label"]            = "Lumipad",
+        ["player.fly.anim"]             = "Animation ng paglipad",
+        ["player.fly.anim_fail"]        = "Hindi gumagana ang animation ng paglipad sa map na ito",
         ["player.fly.on"]               = "✈️ Na-activate ang Lumipad!",
 
         ["player.jumppower.label"]      = "Lakas ng Tulon",
@@ -9399,6 +9433,8 @@ local Translations = {
         ["player.discord.copied"]       = "Discordリンクをコピーしました",
 
         ["player.fly.label"]            = "飛行",
+        ["player.fly.anim"]             = "飛行アニメ",
+        ["player.fly.anim_fail"]        = "このマップでは飛行アニメーションが使えません",
         ["player.fly.on"]               = "✈️ 飛行を有効化！",
 
         ["player.jumppower.label"]      = "ジャンプ力",
@@ -9930,6 +9966,8 @@ local Translations = {
         ["player.discord.copy"]         = "Kopiuj link",
         ["player.discord.copied"]       = "Link Discord skopiowany",
         ["player.fly.label"]            = "Latanie",
+        ["player.fly.anim"]             = "Animacja lotu",
+        ["player.fly.anim_fail"]        = "Animacja lotu nie działa na tej mapie",
         ["player.fly.on"]               = "✈️ Latanie aktywowane!",
 
         ["player.jumppower.label"]      = "Siła skoku",
@@ -10444,6 +10482,8 @@ local Translations = {
         ["player.discord.copy"]         = "複製連結",
         ["player.discord.copied"]       = "Discord 連結已複製",
         ["player.fly.label"]            = "飛行",
+        ["player.fly.anim"]             = "飛行動畫",
+        ["player.fly.anim_fail"]        = "飛行動畫在此地圖上無法使用",
         ["player.fly.on"]               = "✈️ 飛行已啟用！",
 
         ["player.jumppower.label"]      = "跳躍力",
@@ -10958,6 +10998,8 @@ local Translations = {
         ["player.discord.copy"]         = "Link kopiëren",
         ["player.discord.copied"]       = "Discord-link gekopieerd",
         ["player.fly.label"]            = "Vliegen",
+        ["player.fly.anim"]             = "Vlieganimatie",
+        ["player.fly.anim_fail"]        = "De vlieganimatie werkt niet op deze map",
         ["player.fly.on"]               = "✈️ Vliegen geactiveerd!",
 
         ["player.jumppower.label"]      = "Sprongkracht",
