@@ -636,7 +636,7 @@ end
 -- 6) i18n + سجل الماب + Physics Guard
 -- ============================================================
 -- نبدأ تحميل الأساسيات بالتوازي أول شي
-Prefetch({ "i18n.lua", "Maps/index.lua", "Modules/Core/physics_guard.lua", "Modules/Core/duel.lua" })
+Prefetch({ "i18n.lua", "Maps/index.lua", "Modules/Core/physics_guard.lua" })
 
 do
     -- أحياناً GameId يكون 0 بالبداية
@@ -659,9 +659,6 @@ end
 -- Physics Guard: يعمل بصمت، يمنع اهتزاز الفيزياء في كل الميزات
 pcall(function() Import("Modules/Core/physics_guard.lua") end)
 
--- 1v1 Duel: يتحمل تلقائياً (بدون توغل)
-pcall(function() Import("Modules/Core/duel.lua") end)
-
 local function T(key)
     if i18n then
         local ok, v = pcall(i18n.T, key)
@@ -678,7 +675,7 @@ local TARGET_MAIN   = {"target_select"}
 local TARGET_SPY    = {"target_spectate", "target_tp", "Target_follow", "target_esp", "skinz", "info_t"}
 local TARGET_FUN    = {"bang", "ReverseBang", "target_facesit", "jark", "Piggyback", "target_hug", "Carried", "target_sit", "backpack", "carry", "target_dee", "lkm", "target_shit"}
 local TARGET_TRICKS = {"target_fling", "bring_parts", "target_mimic", "copy_walk", "target_aimbot", "target_emotes"}
-local OTHER_LIST    = {"lol", "animations", "dragon", "vfly", "zero_gravity", "anti_block", "anti_sit", "fling_all", "night", "infinite_zoom", "no_camera_clip", "anti_afk", "aimbot"}
+local OTHER_LIST    = {"lol", "animations", "dragon", "vfly", "zero_gravity", "anti_block", "anti_sit", "fling_all", "night", "infinite_zoom", "no_camera_clip", "anti_afk", "aimbot", "build"}
 
 local function BuildStructure()
     Cryptic.Structure = {
@@ -783,9 +780,6 @@ local function CollectPaths()
                 addModules("Combat", TARGET_SPY)
                 addModules("Combat", TARGET_FUN)
                 addModules("Combat", TARGET_TRICKS)
-            elseif tabId == "other" then
-                addModules("Other", OTHER_LIST)
-                addModules("Other", {"build"})
             else
                 addModules(data.Folder, data.Files)
             end
@@ -970,12 +964,6 @@ local function BuildTargetTab(tab, UI)
     RunSimple(tricksTab, "Combat", TARGET_TRICKS, UI)
 end
 
-local function BuildOtherTab(tab, data, UI)
-    RunModules(tab, data.Folder, OTHER_LIST, UI)
-    -- البناء: توغل مباشر في التاب (مثل aimbot) بدون كرت Open
-    RunModules(tab, data.Folder, {"build"}, UI)
-end
-
 -- ============================================================
 -- 10) إعادة الدخول للسيرفر بعد تغيير اللغة
 -- ============================================================
@@ -1107,8 +1095,6 @@ local function StartCrypticHub()
                     BuildMapTab(entry.tab, entry.data._mapData, UI)
                 elseif entry.id == "target" then
                     BuildTargetTab(entry.tab, UI)
-                elseif entry.id == "other" then
-                    BuildOtherTab(entry.tab, entry.data, UI)
                 else
                     RunModules(entry.tab, entry.data.Folder, entry.data.Files, UI)
                 end
