@@ -676,15 +676,15 @@ end
 -- قوائم ملفات التابات الخاصة
 local TARGET_MAIN   = {"target_select"}
 local TARGET_SPY    = {"target_spectate", "target_tp", "Target_follow", "target_esp", "skinz", "info_t"}
-local TARGET_FUN    = {"bang", "target_facesit", "jark", "target_hug", "target_sit", "backpack", "carry", "target_dee", "lkm", "target_shit"}
+local TARGET_FUN    = {"bang", "target_facesit", "jark", "Piggyback", "target_hug", "Carried", "target_sit", "backpack", "carry", "target_dee", "lkm", "target_shit"}
 local TARGET_TRICKS = {"target_fling", "bring_parts", "target_mimic", "copy_walk", "target_aimbot", "target_emotes"}
 local OTHER_LIST    = {"lol", "animations", "dragon", "vfly", "zero_gravity", "anti_block", "anti_sit", "fling_all", "night", "infinite_zoom", "no_camera_clip", "anti_afk", "aimbot"}
 
 local function BuildStructure()
     Cryptic.Structure = {
         ["player"]   = { Icon = "👤", Key = "tab.player",   Folder = "Player",   Files = {"so", "blox", "gold", "auto_apple", "vi", "speed", "fly", "jumppower", "noclip", "antifling", "walkfling", "flyfling", "wallwalk", "nofall", "infinitejump", "3d", "restart", "out", "discord", "di2"} },
-        ["tools"]    = { Icon = "🔧", Key = "tab.tools",    Folder = "Misc",     Files = {"lol", "esp_fruits", "tptool", "auto_tool", "fling_tool", "noclip_tool", "emotes", "esp", "nbc_esp", "tool_esp", "shiftlock", "invis_tool", "spin_tool", "x-ray", "fullbright", "no_fog", "camera", "click", "sound_block"} },
-        ["target"]   = { Icon = "🎯", Key = "tab.target",   Folder = "Combat",   Files = {"target_select", "target_tp", "target_spectate", "target_aimbot", "target_sit", "target_mimic", "target_fling", "bring_parts", "carry", "jark", "Target_follow", "target_esp", "copy_skin1", "target_emotes", "target_facesit", "info_t", "skinz"} },
+        ["tools"]    = { Icon = "🔧", Key = "tab.tools",    Folder = "Misc",     Files = {"lol", "tptool", "auto_tool", "fling_tool", "noclip_tool", "emotes", "esp", "nbc_esp", "tool_esp", "shiftlock", "invis_tool", "spin_tool", "x-ray", "fullbright", "no_fog", "camera", "click", "sound_block"} },
+        ["target"]   = { Icon = "🎯", Key = "tab.target",   Folder = "Combat",   Files = {} },
         ["server"]   = { Icon = "🌐", Key = "tab.server",   Folder = "Server",   Files = {"server", "rejoin", "join_id", "players"} },
         ["teleport"] = { Icon = "📍", Key = "tab.teleport", Folder = "Teleport", Files = {"lol", "tp_locations", "checkpoint"} },
         ["other"]    = { Icon = "⚡", Key = "tab.other",    Folder = "Other",    Files = OTHER_LIST },
